@@ -3098,15 +3098,9 @@
                 const ano = obtenerAnoRelam();
                 if (!a.nombre?.trim() || !a.documento?.trim() || !a.profesion?.trim() || !['A1','A2','A3','A4'].includes(a.categoria)) throw new Error('Completá nombre, documento, profesión y categoría antes de aprobar.');
                 btn.disabled = true; btnGuardar.disabled = true; input.disabled = true;
-                const { data: mats, error: errMats } = await db.from('renmcycf_padron').select('matricula_oficial').not('matricula_oficial', 'is', null);
-                if (errMats) throw errMats;
-                let maxN = 999;
-                if (mats) mats.forEach(m => { const n = parseInt((m.matricula_oficial || '').split('/')[0].trim()); if (!isNaN(n) && n > maxN) maxN = n; });
-                const matSugerida = (maxN + 1) + '/' + new Date().getFullYear().toString().slice(-2);
-                const mat = prompt('Nº de MATRÍCULA para ' + a.nombre + ':', matSugerida);
-                if (!mat || !mat.trim() || acreditacionActualId !== id) return;
+                if (!confirm('¿Aprobar la acreditación de ' + a.nombre + ' y generar su matrícula oficial automáticamente?') || acreditacionActualId !== id) return;
                 const notas = document.getElementById('acr-det-notas').value.trim() || null;
-                const { data: matCreada, error } = await db.rpc('relam_aprobar_acreditacion', {p_id: id, p_matricula: mat.trim(), p_ano: ano, p_notas: notas});
+                const { data: matCreada, error } = await db.rpc('relam_aprobar_acreditacion', {p_id: id, p_matricula: null, p_ano: ano, p_notas: notas});
                 if (error) throw error;
                 a.estado = 'APROBADO'; a.matricula_asignada = matCreada; a.ano_nacimiento = ano;
                 try { await logAccion('APROBAR_ACREDITACION_RELAM', 'acreditaciones-relam', id, { matricula: matCreada, pais: a.pais_codigo }); } catch (errLog) { console.warn('Matrícula creada; no se pudo registrar el evento de auditoría', errLog); }
