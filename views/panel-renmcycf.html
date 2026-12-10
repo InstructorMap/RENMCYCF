@@ -355,6 +355,14 @@
                         <p class="text-[10px] text-slate-400 uppercase font-bold">Categoría sugerida</p>
                         <p class="text-[#d4af37] font-black" id="acr-det-cat">—</p>
                     </div>
+                    <div class="col-span-full">
+                        <label for="acr-det-ano" class="text-[10px] text-slate-400 uppercase font-bold">Año de nacimiento *</label>
+                        <div class="flex flex-wrap items-center gap-2 mt-1">
+                            <input id="acr-det-ano" type="number" inputmode="numeric" min="1900" step="1" placeholder="AAAA" class="w-32 bg-slate-900 border border-[#d4af37]/40 rounded-lg p-2 text-sm text-white disabled:opacity-50">
+                            <button type="button" id="acr-btn-guardar-ano" onclick="guardarAnoRelam()" class="border border-[#d4af37]/40 text-[#d4af37] px-3 py-2 rounded-lg text-[10px] font-bold uppercase disabled:opacity-40">Guardar año</button>
+                        </div>
+                        <p id="acr-det-ano-ayuda" class="text-[10px] text-slate-400 mt-1">Dato obligatorio para generar la matrícula. Verificá el año real del titular.</p>
+                    </div>
                 </div>
 
                 <div class="bg-black/30 p-4 rounded-xl border border-white/5">
@@ -2978,6 +2986,13 @@
             document.getElementById('acr-det-tel').textContent = a.telefono || '—';
             document.getElementById('acr-det-profesion').textContent = a.profesion || '—';
             document.getElementById('acr-det-cat').textContent = a.categoria || '—';
+            const anoInput = document.getElementById('acr-det-ano');
+            anoInput.max = new Date().getFullYear();
+            anoInput.value = a.ano_nacimiento ?? '';
+            const cerrado = !['PENDIENTE','EN AUDITORIA'].includes(a.estado);
+            anoInput.disabled = cerrado;
+            document.getElementById('acr-btn-guardar-ano').disabled = cerrado;
+            document.getElementById('acr-det-ano-ayuda').textContent = a.ano_nacimiento ? 'Verificá el año real antes de aprobar.' : 'Falta el año de nacimiento. Completalo con el dato real del titular, sin modificar el pago.';
             document.getElementById('acr-det-fecha').textContent = a.created_at ? new Date(a.created_at).toLocaleString('es-AR') : '—';
             document.getElementById('acr-det-monto').textContent = Number(a.pago_monto_usd) || 90;
             document.getElementById('acr-det-notas').value = a.notas_admin || '';
@@ -2995,7 +3010,7 @@
             const btnPago = document.getElementById('acr-btn-marcar-pago'); const btnAud = document.getElementById('acr-btn-auditoria'); const btnApr = document.getElementById('acr-btn-aprobar'); const btnRech = document.getElementById('acr-btn-rechazar');
             btnPago.style.display = (a.estado_pago === 'ACREDITADO' || a.estado === 'APROBADO') ? 'none' : '';
             btnAud.disabled = a.estado_pago !== 'ACREDITADO' || a.estado !== 'PENDIENTE';
-            btnApr.disabled = a.estado === 'APROBADO' || a.estado === 'RECHAZADO';
+            btnApr.disabled = a.estado_pago !== 'ACREDITADO' || !['PENDIENTE','EN AUDITORIA'].includes(a.estado);
             btnRech.disabled = a.estado === 'APROBADO' || a.estado === 'RECHAZADO';
             const modal = document.getElementById('modal-acreditacion-detalle');
             modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.style.overflow = 'hidden';
@@ -3036,38 +3051,70 @@
         }
         window.enviarAcreditacionAAuditoria = enviarAcreditacionAAuditoria;
 
-        async function aprobarAcreditacionRelam() {
-            if (!acreditacionActualId) return;
-            const a = acreditacionesCache.find(x => x.id === acreditacionActualId); if (!a) return;
+        function obtenerAnoRelam() {
+            const input = document.getElementById('acr-det-ano');
+            const valor = input.value.trim();
+            const ano = Number(valor);
+            if (!/^\d{4}$/.test(valor) || !Number.isInteger(ano) || ano < 1900 || ano > new Date().getFullYear()) {
+                input.focus();
+                throw new Error('Ingresá el año de nacimiento real (4 dígitos) antes de continuar.');
+            }
+            return ano;
+        }
+
+        async function guardarAnoRelam() {
+            const id = acreditacionActualId;
+            const a = acreditacionesCache.find(x => x.id === id);
+            if (!a || !['PENDIENTE','EN AUDITORIA'].includes(a.estado)) return;
+            const btn = document.getElementById('acr-btn-guardar-ano');
+            const aprobar = document.getElementById('acr-btn-aprobar');
+            const input = document.getElementById('acr-det-ano');
+            if (btn.disabled) return;
             try {
-                const { data: mats } = await db.from('renmcycf_padron').select('matricula_oficial').not('matricula_oficial', 'is', null);
-                let maxN = 999; if (mats) mats.forEach(m => { const n = parseInt((m.matricula_oficial || '').split('/')[0].trim()); if (!isNaN(n) && n > maxN) maxN = n; });
-                const sig = maxN + 1; const yy = new Date().getFullYear().toString().substr(-2);
-                const matSugerida = `${sig}/${yy}`;
-                const mat = prompt(`Nº de MATRÍCULA para ${a.nombre}:`, matSugerida);
-                if (!mat) return;
-                const venc = new Date(); venc.setFullYear(venc.getFullYear() + 1);
-                const partes = (a.nombre || '').trim().split(' ');
-                const nombres = partes[0] || a.nombre || '';
-                const apellidos = partes.slice(1).join(' ') || '';
-                const payloadPadron = {
-                    solicitud_id: a.id, matricula_oficial: mat,
-                    fecha_alta: new Date().toISOString(), fecha_vencimiento: venc.toISOString(),
-                    nombres, apellidos, dni: a.documento, profesion: a.profesion, categoria: a.categoria,
-                    foto_perfil_url: a.foto_perfil_url, diploma_url: a.titulo_url,
-                    diplomas_urls: JSON.stringify(a.titulo_url ? [a.titulo_url] : []),
-                    estado_legal: 'ACTIVO', email: a.email, telefono: a.telefono,
-                    pais_codigo: a.pais_codigo || 'AR', pais_residencia: a.pais_residencia || a.pais_codigo || 'AR',
-                    figurar_directorio: false
-                };
-                const { error: errIns } = await db.from('renmcycf_padron').insert([payloadPadron]);
-                if (errIns) throw errIns;
-                await db.from('renmcycf_acreditaciones_relam').update({ estado: 'APROBADO', matricula_asignada: mat, notas_admin: document.getElementById('acr-det-notas').value.trim() || null }).eq('id', acreditacionActualId);
-                await logAccion('APROBAR_ACREDITACION_RELAM', 'acreditaciones-relam', acreditacionActualId, { matricula: mat, pais: a.pais_codigo });
-                mostrarToast(`Matrícula ${mat} creada y acreditación aprobada`, 'success');
-                cerrarDetalleAcreditacion();
+                const ano = obtenerAnoRelam();
+                btn.disabled = true; aprobar.disabled = true; input.disabled = true;
+                const { data, error } = await db.from('renmcycf_acreditaciones_relam')
+                    .update({ ano_nacimiento: ano }).eq('id', id).in('estado', ['PENDIENTE','EN AUDITORIA']).is('deleted_at', null)
+                    .select('ano_nacimiento').single();
+                if (error) throw error;
+                a.ano_nacimiento = data.ano_nacimiento;
+                if (acreditacionActualId === id) document.getElementById('acr-det-ano-ayuda').textContent = 'Año guardado correctamente.';
+                mostrarToast('Año de nacimiento guardado', 'success');
+            } catch (err) { mostrarToast(err.message, 'error'); }
+            finally { if (acreditacionActualId === id) { btn.disabled = false; aprobar.disabled = a.estado_pago !== 'ACREDITADO'; input.disabled = false; } }
+        }
+        window.guardarAnoRelam = guardarAnoRelam;
+
+        async function aprobarAcreditacionRelam() {
+            const id = acreditacionActualId;
+            const a = acreditacionesCache.find(x => x.id === id);
+            if (!a || !['PENDIENTE','EN AUDITORIA'].includes(a.estado)) return;
+            const btn = document.getElementById('acr-btn-aprobar');
+            const btnGuardar = document.getElementById('acr-btn-guardar-ano');
+            const input = document.getElementById('acr-det-ano');
+            if (btn.disabled) return;
+            try {
+                if (a.estado_pago !== 'ACREDITADO') throw new Error('Primero acreditá el pago.');
+                const ano = obtenerAnoRelam();
+                if (!a.nombre?.trim() || !a.documento?.trim() || !a.profesion?.trim() || !['A1','A2','A3','A4'].includes(a.categoria)) throw new Error('Completá nombre, documento, profesión y categoría antes de aprobar.');
+                btn.disabled = true; btnGuardar.disabled = true; input.disabled = true;
+                const { data: mats, error: errMats } = await db.from('renmcycf_padron').select('matricula_oficial').not('matricula_oficial', 'is', null);
+                if (errMats) throw errMats;
+                let maxN = 999;
+                if (mats) mats.forEach(m => { const n = parseInt((m.matricula_oficial || '').split('/')[0].trim()); if (!isNaN(n) && n > maxN) maxN = n; });
+                const matSugerida = (maxN + 1) + '/' + new Date().getFullYear().toString().slice(-2);
+                const mat = prompt('Nº de MATRÍCULA para ' + a.nombre + ':', matSugerida);
+                if (!mat || !mat.trim() || acreditacionActualId !== id) return;
+                const notas = document.getElementById('acr-det-notas').value.trim() || null;
+                const { data: matCreada, error } = await db.rpc('relam_aprobar_acreditacion', {p_id: id, p_matricula: mat.trim(), p_ano: ano, p_notas: notas});
+                if (error) throw error;
+                a.estado = 'APROBADO'; a.matricula_asignada = matCreada; a.ano_nacimiento = ano;
+                try { await logAccion('APROBAR_ACREDITACION_RELAM', 'acreditaciones-relam', id, { matricula: matCreada, pais: a.pais_codigo }); } catch (errLog) { console.warn('Matrícula creada; no se pudo registrar el evento de auditoría', errLog); }
+                mostrarToast('Matrícula ' + matCreada + ' creada y acreditación aprobada', 'success');
+                if (acreditacionActualId === id) cerrarDetalleAcreditacion();
                 await cargarAcreditacionesRelam();
             } catch (err) { mostrarToast('Error: ' + err.message, 'error'); }
+            finally { if (acreditacionActualId === id && a.estado !== 'APROBADO') { btn.disabled = a.estado_pago !== 'ACREDITADO'; btnGuardar.disabled = false; input.disabled = false; } }
         }
         window.aprobarAcreditacionRelam = aprobarAcreditacionRelam;
 

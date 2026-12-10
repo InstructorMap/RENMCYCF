@@ -580,6 +580,10 @@ header.relative.pt-24{padding-top:44px}
                             <input type="text" id="acr-documento" required class="form-input" placeholder="Número de documento">
                         </div>
                         <div>
+                            <label class="form-label" for="acr-ano-nacimiento">Año de nacimiento *</label>
+                            <input type="number" inputmode="numeric" id="acr-ano-nacimiento" min="1900" step="1" required class="form-input" placeholder="Ej.: 1985" autocomplete="bday-year">
+                        </div>
+                        <div>
                             <label class="form-label">País de residencia *</label>
                             <select id="acr-pais" required class="form-input">
 <option value="AR">Argentina</option>
@@ -1097,6 +1101,7 @@ header.relative.pt-24{padding-top:44px}
 
             acrStep = 1;
             acrData = { identidad: null, titulo: null, pago: null };
+            document.getElementById('acr-ano-nacimiento').max = new Date().getFullYear();
             acrClasificarProfesion();
             acrRenderStep();
 
@@ -1218,12 +1223,15 @@ header.relative.pt-24{padding-top:44px}
         function acrValidarPaso1() {
             const nombre = document.getElementById('acr-nombre').value.trim();
             const doc = document.getElementById('acr-documento').value.trim();
+            const anoTexto = document.getElementById('acr-ano-nacimiento').value.trim();
+            const anoNacimiento = Number(anoTexto);
+            if (!/^\d{4}$/.test(anoTexto) || !Number.isInteger(anoNacimiento) || anoNacimiento < 1900 || anoNacimiento > new Date().getFullYear()) throw new Error('Ingresá un año de nacimiento válido (4 dígitos).');
             const email = document.getElementById('acr-email').value.trim();
             const tel = document.getElementById('acr-telefono').value.trim();
             if (!nombre || !doc || !email || !tel) throw new Error('Completá todos los campos obligatorios.');
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('El email no es válido.');
             return {
-                nombre, documento: doc,
+                nombre, documento: doc, ano_nacimiento: anoNacimiento,
                 pais: document.getElementById('acr-pais').value,
                 email, telefono: tel
             };
@@ -1300,7 +1308,8 @@ header.relative.pt-24{padding-top:44px}
             if (typeof lucide !== 'undefined') lucide.createIcons();
 
             try {
-                const { identidad, titulo } = acrData;
+                const { titulo } = acrData;
+                const identidad = acrValidarPaso1();
                 const pais = identidad.pais;
                 if (acrMontoCategoria(titulo.categoria) === null) throw new Error('Seleccioná una categoría válida para calcular el arancel.');
                 const comprobanteFile = null;
@@ -1338,6 +1347,7 @@ header.relative.pt-24{padding-top:44px}
                 const payload = {
                     nombre:             identidad.nombre,
                     documento:          identidad.documento,
+                    ano_nacimiento:      identidad.ano_nacimiento,
                     pais_codigo:        pais,
                     pais_residencia:    pais,
                     email:              identidad.email,
