@@ -6,6 +6,7 @@ const assetBase=new URL(".",document.currentScript?.src||location.href);
 const visualStates=new Set(["bienvenida","reposo","escuchando","pensando","respondiendo","orientando","credencial","documentacion","invitando","celebrando","preocupacion","despedida"]);
 const neutralStates=[...visualStates,"confirmacion","advertencia","agradecimiento"];
 let profile=null;
+const isRelam=/\/relam\.renmcycf\.html$/.test(location.pathname);
 function tenantProfile(slug,host,config){
  const remaep=slug==="remaep"&&legacyHosts.has(host);
  return {remaep,slug,tenantId:config?.id||null,name:remaep?"REMAEP":String(config?.nombre_institucion||"Registro").trim().slice(0,100),directory:remaep?"":"assets/iris/white-label/",ready:remaep,neutral:false};
@@ -34,10 +35,11 @@ async function approvedNeutralPack(){
 }
 if(!globalThis.IRISCore||globalThis.IRISCore.version!=="1.0.0")return;
 const categories=globalThis.IRISCore.categories;
-function categoryInfo(key){const v=window.rnIrisPublishedCategories?.[key.toLowerCase()]||document.getElementById("cat-"+key.toLowerCase()+"-desc")?.textContent;return typeof v==="string"&&v.trim()?v.trim().replace(/\\n/g,"\n"):null;}
+function categoryInfo(key){if(isRelam)return window.RELAM_IRIS_PUBLIC?.().categories?.[key.toUpperCase()]||null;const v=window.rnIrisPublishedCategories?.[key.toLowerCase()]||document.getElementById("cat-"+key.toLowerCase()+"-desc")?.textContent;return typeof v==="string"&&v.trim()?v.trim().replace(/\\n/g,"\n"):null;}
 function categoryLabel(key){const h=categoryInfo(key)?.split("\n").map(x=>x.trim()).find(Boolean);return "Categoría "+key.toUpperCase()+(h?" · "+h.replace(/^CATEGOR[IÍ]A\s*A\.?[1-4]\s*[·:—-]?\s*/i,""):"");}
 // Read only published information; never inspect form values or personal records.
 function publishedFees(doc=document){
+ if(isRelam)return Object.fromEntries(Object.entries(window.RELAM_IRIS_PUBLIC?.().fees||{}).map(([k,v])=>[k.toLowerCase(),"USD "+v]));
  const entries={};
  for(const card of doc.querySelectorAll("#grid-aranceles-publicos .price-card")){
   const key=card.querySelector("h3")?.textContent?.trim().match(/\bA[1-4]\b/i)?.[0]?.toLowerCase();
@@ -57,7 +59,7 @@ function publishedBenefits(doc=document){
  return [...doc.querySelectorAll(".benefit-premium h3")].map(el=>el.textContent.trim()).filter(Boolean).slice(0,12);
 }
 function publishedKnowledge(doc=document){return {fees:publishedFees(doc),requirements:publishedRequirements(doc),benefits:publishedBenefits(doc),categories:Object.fromEntries(Object.keys(categories).map(k=>[k,categoryInfo(k)]))};}
-function contactHref(id){const el=document.getElementById(id);const raw=el?.getAttribute("href");if(!el||el.hidden||el.style.display==="none"||!raw||raw==="#")return null;try{const u=new URL(raw,location.href);if(id==="float-wpp"){if(u.protocol!=="https:"||!["wa.me","api.whatsapp.com","web.whatsapp.com"].includes(u.hostname))return null;const phone=u.hostname==="wa.me"?u.pathname.replace(/^\//,""):u.searchParams.get("phone");return /^\+?\d{7,15}$/.test(phone||"")?u.href:null;}if(id==="float-mail")return u.protocol==="mailto:"&&u.pathname.includes("@")?u.href:null;return u.protocol==="https:"?u.href:null;}catch{return null;}}
+function contactHref(id){if(isRelam){const n=window.RELAM_WHATSAPP_OFICIAL;return id==="float-wpp"&&/^[1-9][0-9]{7,14}$/.test(n||"")?"https://wa.me/"+n:null;}const el=document.getElementById(id);const raw=el?.getAttribute("href");if(!el||el.hidden||el.style.display==="none"||!raw||raw==="#")return null;try{const u=new URL(raw,location.href);if(id==="float-wpp"){if(u.protocol!=="https:"||!["wa.me","api.whatsapp.com","web.whatsapp.com"].includes(u.hostname))return null;const phone=u.hostname==="wa.me"?u.pathname.replace(/^\//,""):u.searchParams.get("phone");return /^\+?\d{7,15}$/.test(phone||"")?u.href:null;}if(id==="float-mail")return u.protocol==="mailto:"&&u.pathname.includes("@")?u.href:null;return u.protocol==="https:"?u.href:null;}catch{return null;}}
  const guidanceTargets={
  "seccion-categorias":{target:"#seccion-categorias",text:"Compará las categorías y sus requisitos oficiales."},
  "seccion-institucional":{target:"#seccion-institucional",text:"Acá podés consultar la información institucional del registro."},
@@ -87,13 +89,13 @@ function normalizeIrisSettings(raw){
  return {enabled:row.enabled!==false,proactive:row.proactive!==false,voice_available:row.voice_available!==false,greeting:typeof row.greeting==="string"?row.greeting.trim().slice(0,300):"",dwell_seconds:Number.isInteger(row.dwell_seconds)&&row.dwell_seconds>=8&&row.dwell_seconds<=60?row.dwell_seconds:12,max_suggestions:Number.isInteger(row.max_suggestions)&&row.max_suggestions>=0&&row.max_suggestions<=3?row.max_suggestions:3};
 }
 let mounted=false,mounting=false;
-function eligible(){return ["renmcycf.com.ar","www.renmcycf.com.ar"].includes(location.hostname)&&typeof window.switchSection==="function"&&!!document.getElementById("seccion-inicio");}
+function eligible(){return ["renmcycf.com.ar","www.renmcycf.com.ar"].includes(location.hostname)&&(isRelam?typeof window.RELAM_IRIS_PUBLIC==="function"&&!!document.getElementById("elegir-camino"):typeof window.switchSection==="function"&&!!document.getElementById("seccion-inicio"));}
 function special(){return [...new URLSearchParams(location.search).keys()].some(k=>!["utm_source","utm_medium","utm_campaign","utm_content","utm_term"].includes(k));}
 function element(tag,cls,txt){const x=document.createElement(tag);if(cls)x.className=cls;if(txt)x.textContent=txt;return x;}
 async function init(){
  if(mounted||mounting||!eligible())return;mounting=true;
- const settings=normalizeIrisSettings({enabled:true,proactive:true,voice_available:true,greeting:"¡Hola! Soy IRIS, asistente de RENMCYCF. Puedo orientarte sobre criminalística, ciencias forenses y los servicios del registro.",dwell_seconds:12,max_suggestions:2});
- const candidate={remaep:false,slug:"renmcycf",name:"RENMCYCF",directory:"assets/iris/white-label/",neutral:true,ready:false};
+ const settings=normalizeIrisSettings({enabled:true,proactive:!isRelam,voice_available:true,greeting:isRelam?"¡Hola! Soy IRIS, asistente de RELAM. Puedo orientarte sobre acreditaciones privadas, categorías, aranceles y convenios latinoamericanos.":"¡Hola! Soy IRIS, asistente de RENMCYCF. Puedo orientarte sobre criminalística, ciencias forenses y los servicios del registro.",dwell_seconds:12,max_suggestions:2});
+ const candidate={remaep:false,slug:isRelam?"relam":"renmcycf",name:isRelam?"RELAM":"RENMCYCF",directory:"assets/iris/white-label/",neutral:true,ready:false};
  const approved=await approvedNeutralPack();mounting=false;
  const selected=selectVisualPack(candidate,approved);
  if(!selected.ready||!eligible())return;
@@ -164,7 +166,7 @@ async function init(){
  const dialog=element("dialog");dialog.id="wl-iris-dialog";dialog.setAttribute("aria-labelledby","wl-iris-title");
  if(typeof dialog.showModal!=="function")return;
  const head=element("header","iris-head"),brand=element("div"),title=element("strong",null,"IRIS · "+profile.name);title.id="wl-iris-title";
- const logo=element("img","iris-logo");logo.alt="";logo.hidden=true;const source=document.getElementById("nav-logo")?.src;
+ const logo=element("img","iris-logo");logo.alt="";logo.hidden=true;const source=document.getElementById(isRelam?"relam-logo-principal":"nav-logo")?.src;
  if(typeof source==="string"){try{const u=new URL(source,location.href);if(u.protocol==="https:"){logo.src=u.href;logo.hidden=false;logo.onerror=()=>logo.hidden=true;}}catch{}}
  window.addEventListener("rn-public-config-ready",()=>{const src=document.getElementById("nav-logo")?.src;if(src&&src.startsWith("https://")){logo.src=src;logo.hidden=false;}});
  brand.append(title,element("small",null,"Orientación automatizada"));
@@ -231,6 +233,7 @@ async function init(){
  function recordHandoff(kind){handoffs[kind]=Date.now();signal("handoff-"+kind);}
  function recentHandoff(kind){const time=handoffs[kind];handoffs[kind]=0;return time>0&&Date.now()-time<1800000;}
  function action(key){
+  if(isRelam){if(key==="enroll"){closeDialog();window.abrirModalAcreditacion();return;}if(key==="institution-form"){closeDialog();window.abrirModalConvenio();return;}if(key==="institution-program"||key==="institutional-route"){closeDialog();document.getElementById("academias")?.scrollIntoView({block:"start",behavior:motion.matches?"auto":"smooth"});return;}if(key==="categories-route"||key==="fees-route"){render(key==="categories-route"?"individual":"fees");return;}if(key==="tracking-route"||key==="verify-route"||key==="judicial"){render("human");return;}}
   if(key==="institution-program"){navigate("seccion-convenios-b2b");return;}
   if(key==="institution-form"){location.href="alianzas.renmcycf.html";return;}
   if(key==="judicial"){location.href="colegios.renmcycf.html";return;}
@@ -250,7 +253,7 @@ async function init(){
   if(queryTimer||closeTimer||!dialog.open)return;if(!fromVoice)voiceController?.stop();else voiceController?.pause();
   const q=String(raw).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();if(!q)return;
   field.value="";ask.disabled=true;field.readOnly=true;setVisual("pensando");reply.textContent="Estoy buscando la orientación adecuada…";options.replaceChildren();
-  queryTimer=setTimeout(()=>{cancelQuery();if(!dialog.open)return;const key=resolveContext(q,session);signal(key==="unrecognized"?"query-unrecognized":"query-recognized");session=prepareContext(q,session,key);render(key);},motion.matches?0:350);
+  queryTimer=setTimeout(()=>{cancelQuery();if(!dialog.open)return;const relamMatch=isRelam&&!/\b\d{7,}\b|@/.test(q)?q.match(/\bb\s*[1-3]\b/i):null;const key=relamMatch?(/precio|cuesta|arancel|pago|valor|dolar|usd/.test(q)?"relam-fee-"+relamMatch[0].replace(/\s/g,""):"relam-category-"+relamMatch[0].replace(/\s/g,"")):resolveContext(q,session);signal(key==="unrecognized"?"query-unrecognized":"query-recognized");session=prepareContext(q,session,key);render(key);},motion.matches?0:350);
  }
  question.addEventListener("submit",e=>{e.preventDefault();submitQuery(field.value,false);});
  function render(key){
@@ -258,10 +261,29 @@ async function init(){
   session=advanceSession(session,key);
   currentCategory=session.category;context=session.audience;
   let item=engine.answer(key,session,publishedKnowledge());
+  if(isRelam){
+   const info=window.RELAM_IRIS_PUBLIC?.()||{categories:{},fees:{},promotion:false};const keys=Object.keys(info.categories);
+   const list=keys.map(k=>k+" · "+info.categories[k]).join("\n");
+   const allFees=keys.map(k=>k+": USD "+info.fees[k]).join("\n");
+   const requested=key.match(/^relam-(category|fee)-([ab][1-4])$/i);
+   const handoff=[["enroll","Iniciar acreditación"],["human","Contactar al equipo"]];
+   if(key==="home")item={...item,choices:[["individual","Categorías de acreditación"],["fees","Aranceles en USD"],["requirements","Documentación requerida"],["benefits","Qué incluye RELAM"],["institution","Soy una institución"],["payment-methods","Medios de pago"],["human","Hablar con el equipo"]]};
+   else if(requested){const k=requested[2].toUpperCase();item={text:info.categories[k]?k+" · "+info.categories[k]+(requested[1]==="fee"?"\nArancel vigente: USD "+info.fees[k]:"")+"\nLa categoría definitiva depende de la auditoría.":"Consultá las categorías disponibles.",choices:handoff};}
+   else if(key==="individual"||key==="categories-route"||key==="compare-categories")item={text:"Estas son las categorías del formulario de RELAM:\n"+list+"\nLa categoría definitiva depende de la evaluación documental.",choices:[...keys.map(k=>[k.startsWith("B")?"relam-category-"+k.toLowerCase():k.toLowerCase(),k+" · "+info.categories[k]]),["fees","Consultar aranceles"],...handoff]};
+   else if(["fees","individual-fees","fees-route","promotions","price-objection"].includes(key))item={text:(info.promotion?"Promoción general vigente hasta el 31 de diciembre de 2026 inclusive (horario argentino).\n":"Aranceles vigentes del formulario:\n")+allFees+"\nEl importe corresponde a la auditoría. Verificá el monto en el formulario antes de pagar.",choices:handoff};
+   else if(["institution","instructor","institution-existing","institution-fees","institution-requirements","institution-price-objection","institution-payment-methods"].includes(key))item={text:"RELAM ofrece un directorio internacional y opciones de colaboración para entidades capacitadoras. Las condiciones y aranceles institucionales se confirman con el equipo; no equivalen a los aranceles individuales.",choices:[["institution-program","Ver servicios institucionales"],["institution-form","Solicitar convenio"],["human","Contactar al equipo"]]};
+   else if(key==="benefits")item={text:"RELAM ofrece evaluación privada de antecedentes académicos, credencial digital verificable mediante QR y acceso al directorio continental según las condiciones vigentes. No sustituye la homologación o habilitación estatal de ningún país.",choices:handoff};
+   else if(key==="requirements")item={text:"El trámite oficial solicita identificación, antecedentes de formación, foto de perfil y título en PDF o imagen. Revisá el formulario y sus términos. No compartas documentos ni datos personales con IRIS.",choices:handoff};
+   else if(["payment-methods","individual-payment-methods","payment"].includes(key))item={text:"El formulario ofrece Payoneer en dólares, Prex cuando la cuenta y transferencia sean compatibles, o coordinación de otro medio. El pago no se confirma automáticamente. Verificá el importe y las condiciones antes de pagar.",choices:handoff};
+   else if(["tracking","tracking-route","verify","verify-route","renewal","renewal-fees","replacement","next-steps"].includes(key))item={text:"Para confirmar el estado de tu acreditación, su renovación o una credencial, consultá al equipo oficial de RELAM. No ingreses datos personales ni códigos en IRIS.",choices:[["human","Contactar al equipo"]]};
+   else if(key==="legal")item={text:"RELAM es un sistema privado de validación académica. No otorga colegiatura, matrícula estatal ni habilitación judicial o profesional oficial.",choices:[["human","Contactar al equipo"],["home","Volver al inicio"]]};
+   else if(/^[a][1-4]$/.test(key))item={text:key.toUpperCase()+" · "+(info.categories[key.toUpperCase()]||"Descripción no disponible")+"\nLa categoría definitiva depende de la auditoría.",choices:handoff};
+  }else{
   if(key==="home")item={...item,choices:[...item.choices,["institution","Soy institución o instructor"],["benefits","Beneficios de matricularme"],["judicial","Red Judicial"]]};
   if(["institution","instructor","institution-existing","institution-fees","institution-requirements"].includes(key))item={...item,text:"RENMCYCF publica servicios de colaboración institucional, certificación verificable y auditoría documental. Las condiciones dependen de la evaluación de cada institución; no puedo confirmar precios ni convenios sin revisión.",choices:[["institution-program","Ver convenios institucionales"],["institution-form","Solicitar perfil institucional"],["human","Hablar con el equipo"]]};
   if(key==="benefits")item={...item,text:"La web de RENMCYCF publica credencial verificable por QR, legajo digital, directorio nacional y recursos científicos. El acceso depende de las condiciones vigentes; no sustituye habilitaciones oficiales.",choices:[["fees","Consultar aranceles"],["enroll","Iniciar matriculación"],["human","Hablar con el equipo"]]};
 
+  }
   contextHint.textContent=session.topic==="home"?"Nueva orientación":session.audience==="institucional"?"Orientación a capacitadores":currentCategory?"Consulta de categoría "+currentCategory.toUpperCase():"Orientación en curso";
   reply.textContent=item.text;options.replaceChildren();
   const state=key==="affirm"?"confirmacion":key==="farewell"?"agradecimiento":["privacy","private-input","replacement","payment","price-objection","institution-price-objection"].includes(key)?"advertencia":key==="home"?"bienvenida":key==="institution"||key==="instructor"?"invitando":key==="verify"||key==="benefits"?"credencial":categories[key]||key==="individual"||key==="requirements"?"documentacion":["fees","individual-fees","institution-fees","renewal-fees","tracking","next-steps","institution-requirements","resume","payment-methods","institution-payment-methods","individual-payment-methods","modality"].includes(key)?"orientando":key==="unrecognized"?"preocupacion":"respondiendo";
@@ -281,7 +303,7 @@ async function init(){
    options.append(b);
   }
   if(key==="human"){for(const [id,label] of [["float-mail","Enviar correo electrónico"],["float-fb","Visitar Facebook"],["float-ig","Visitar Instagram"]]){const href=contactHref(id);if(!href)continue;try{const u=new URL(href,location.href);if(!["https:","mailto:"].includes(u.protocol))continue;const link=element("a","iris-choice",label);link.href=u.href;if(u.protocol==="https:"){link.target="_blank";link.rel="noopener noreferrer";}options.append(link);}catch{}}}
-  if(key==="human"){const chat=element("a","iris-choice","Conversación privada con el equipo");chat.href="rn-iris-chat.html";options.append(chat);}
+  if(!isRelam&&key==="human"){const chat=element("a","iris-choice","Conversación privada con el equipo");chat.href="rn-iris-chat.html";options.append(chat);}
   if(key!=="home"){const back=element("button","iris-choice","Nueva consulta · borrar contexto");back.type="button";back.addEventListener("click",()=>render("home"));options.append(back);}
  }
  // Proactive guidance is local, bounded and never opens the assistant or speaks automatically.
@@ -357,7 +379,7 @@ async function init(){
  document.addEventListener("focusout",scheduleSuggestion);
  document.addEventListener("visibilitychange",scheduleSuggestion);
  window.addEventListener("pagehide",()=>{cancelAnimationFrame(suggestionFrame);cancelSuggestion();});
- function visibility(){if(!eligible()){session=freshSession();currentCategory="";context="general";clearGuide();clearFeedback();}const active=document.querySelector(".page-section.active-section")?.id;launch.hidden=!eligible()||special()||["seccion-inscripcion","seccion-portafolio","seccion-tracking"].includes(active);document.documentElement.classList.toggle("wl-iris-contact-active",!launch.hidden);if(launch.hidden)closeDialog();const help=document.getElementById("wl-iris-inline-help");if(help){help.hidden=special()||!eligible();if(help.hidden)help.open=false;}scheduleSuggestion();}
+ function visibility(){if(!eligible()){session=freshSession();currentCategory="";context="general";clearGuide();clearFeedback();}const active=document.querySelector(".page-section.active-section")?.id;const relamModal=isRelam&&["modal-acreditacion","modal-convenio","modal-terminos"].some(id=>document.getElementById(id)?.classList.contains("flex"));launch.hidden=!eligible()||special()||relamModal||["seccion-inscripcion","seccion-portafolio","seccion-tracking"].includes(active);document.documentElement.classList.toggle("wl-iris-contact-active",!launch.hidden);if(launch.hidden)closeDialog();const help=document.getElementById("wl-iris-inline-help");if(help){help.hidden=special()||!eligible();if(help.hidden)help.open=false;}scheduleSuggestion();}
  launch.addEventListener("click",()=>{if(!eligible()||special()||launch.hidden)return;const topic=suggestedTopic;signal("open");cancelSuggestion();render(topic|| (session.topic==="home"?"home":"resume"));dialog.showModal();close.focus();});
  close.addEventListener("click",()=>{
   if(closeTimer)return;voiceController?.stop();cancelQuery();setVisual("despedida");reply.textContent="¡Hasta pronto! Estoy disponible cuando me necesites.";options.replaceChildren();closeTimer=setTimeout(()=>{closeTimer=0;closeDialog();},motion.matches?0:850);
@@ -383,7 +405,7 @@ async function init(){
  const legacyButton=document.querySelector("#floatingMenu .main-float");legacyButton?.addEventListener("click",e=>{if(!launch.hidden){e.preventDefault();e.stopImmediatePropagation();launch.click();}},true);
  window.addEventListener("wl:service-change",visibility);window.addEventListener("popstate",visibility);window.addEventListener("hashchange",visibility);
  // Section switches are not guaranteed to emit a custom event in every white-label tenant.
- const observer=new MutationObserver(()=>{visibility();if(guideTarget&&!guideTarget.closest(".page-section.active-section"))clearGuide();const feedback=document.getElementById("wl-iris-feedback");if(feedback&&!document.getElementById(feedback.dataset.section)?.closest(".page-section.active-section"))clearFeedback();});for(const section of document.querySelectorAll(".page-section"))observer.observe(section,{attributes:true,attributeFilter:["class"]});
+ const observer=new MutationObserver(()=>{visibility();if(guideTarget&&!guideTarget.closest(".page-section.active-section"))clearGuide();const feedback=document.getElementById("wl-iris-feedback");if(feedback&&!document.getElementById(feedback.dataset.section)?.closest(".page-section.active-section"))clearFeedback();});for(const section of document.querySelectorAll(isRelam?"#modal-acreditacion,#modal-convenio,#modal-terminos":".page-section"))observer.observe(section,{attributes:true,attributeFilter:["class"]});
  visibility();
 }
 function ready(){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else queueMicrotask(init);}

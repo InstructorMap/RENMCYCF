@@ -3,7 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RELAM · Red Latinoamericana de Acreditación y Validación</title>
+    <title>Acreditación en criminalística y ciencias forenses | RELAM</title>
+    <meta name="description" content="RELAM: red privada latinoamericana de acreditación de antecedentes académicos, credenciales verificables y convenios institucionales. Consultá requisitos y aranceles.">
+    <link rel="canonical" href="https://renmcycf.com.ar/relam.renmcycf.html">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="RELAM | Acreditación latinoamericana">
+    <meta property="og:description" content="Acreditación académica privada, credenciales verificables y convenios institucionales.">
+    <meta property="og:url" content="https://renmcycf.com.ar/relam.renmcycf.html">
+    <meta property="og:image" content="https://renmcycf.com.ar/relam-logo-oficial.png">
+    <style>html.wl-iris-contact-active #relam-promo{bottom:calc(94px + env(safe-area-inset-bottom,0px))}@media(min-width:641px){html.wl-iris-contact-active #relam-promo{top:100px;bottom:auto}}</style>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1063,6 +1071,11 @@ header.relative.pt-24{padding-top:44px}
             if (!Object.prototype.hasOwnProperty.call(ARANCEL_POR_CATEGORIA, categoria)) return null;
             return relamPromoActiva() ? 60 : ARANCEL_POR_CATEGORIA[categoria];
         }
+        // Published information only: same pricing function used by the accreditation form.
+        window.RELAM_IRIS_PUBLIC = function () {
+            const labels = Object.fromEntries([...document.querySelectorAll('#acr-categoria option[value]')].filter(o=>Object.prototype.hasOwnProperty.call(ARANCEL_POR_CATEGORIA,o.value)).map(o=>[o.value,o.textContent.trim().replace(/^[AB][1-4]\s*·\s*/, '')]));
+            return {categories:labels,fees:Object.fromEntries(Object.keys(labels).map(k=>[k,acrMontoCategoria(k)])),promotion:relamPromoActiva()};
+        };
         function relamActualizarPromo() {
             const boton = document.getElementById('relam-promo');
             const reloj = document.getElementById('relam-promo-countdown');
@@ -1649,5 +1662,8 @@ VE:{pais:'Venezuela',bandera:'ve',moneda:'USD',pasarela:'PENDIENTE',fiscal:'RIF'
   <span class="relam-promo-arrow" aria-hidden="true">↗</span>
   <span class="relam-promo-close" aria-label="Ocultar promoción" onclick="event.preventDefault();event.stopPropagation();document.getElementById('relam-promo').dataset.dismissed='true';document.getElementById('relam-promo').hidden=true;">×</span>
 </button>
+<script src="iris-core-v1.js" defer></script>
+<script src="iris-voice-v2.js" defer></script>
+<script src="rn-iris-premium-v2.js?v=relam-1" defer></script>
 </body>
 </html>
