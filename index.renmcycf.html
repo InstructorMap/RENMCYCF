@@ -2269,7 +2269,7 @@
         <section id="seccion-mapa" class="page-section py-16 bg-forenseNavy text-white relative">
             <div class="max-w-7xl mx-auto px-4 relative z-10">
                 <div class="text-center mb-8">
-                    <h2 class="font-title text-2xl md:text-3xl font-black mb-3 uppercase text-white"><i data-lucide="map-pin" class="inline w-6 h-6 text-forenseGold mr-2"></i>Directorio Nacional de Profesionales Registrados</h2>
+                    <h2 class="font-title text-2xl md:text-3xl font-black mb-3 uppercase text-white"><i data-lucide="map-pin" class="inline w-6 h-6 text-forenseGold mr-2"></i>Directorio Nacional e Internacional de Profesionales Registrados</h2>
                     <div class="w-20 h-1 bg-forenseGold mx-auto mb-4"></div>
                     <p class="text-slate-300 text-sm max-w-xl mx-auto">Encuentre profesionales registrados por especialidad o jurisdicción.</p>
                     <div class="mt-4">
@@ -2281,8 +2281,8 @@
                 <div class="bg-slate-800/80 backdrop-blur-md rounded-2xl p-4 md:p-6 mb-6 border border-white/10 shadow-lg">
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
-                            <label class="text-[10px] uppercase font-bold text-forenseGold mb-1 block">Provincia</label>
-                            <input type="text" id="map-filtro-prov" placeholder="Ej: Córdoba" class="w-full bg-black/40 border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:border-forenseGold outline-none">
+                            <label class="text-[10px] uppercase font-bold text-forenseGold mb-1 block">País / provincia / ciudad</label>
+                            <input type="text" id="map-filtro-prov" placeholder="Ej: Uruguay, Brasil, Córdoba" class="w-full bg-black/40 border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:border-forenseGold outline-none">
                         </div>
                         <div>
                             <label class="text-[10px] uppercase font-bold text-forenseGold mb-1 block">Especialidad</label>
@@ -3878,8 +3878,8 @@
             if (!mapEl || mapInstance) return;
             try {
                 mapInstance = L.map('mapa-profesionales', {
-                    center: [-38.4161, -63.6167],
-                    zoom: 4,
+                    center: [-23, -60],
+                    zoom: 3,
                     scrollWheelZoom: false,
                     attributionControl: false
                 });
@@ -3895,10 +3895,11 @@
         async function cargarPeritosMapa() {
             const loading = document.getElementById('map-loading');
             try {
-                const { data } = await db.from('renmcycf_padron')
-                    .select('nombres, apellidos, profesion, categoria, especialidades, provincia_laboral, telefono, email, foto_perfil_url, facebook_url, instagram_url, linkedin_url')
+                const { data, error } = await db.from('renmcycf_padron')
+                    .select('nombres, apellidos, profesion, categoria, especialidades, provincia_laboral, pais_codigo, pais_residencia, telefono, email, foto_perfil_url, facebook_url, instagram_url, linkedin_url')
                     .eq('estado_legal', 'ACTIVO')
                     .eq('figurar_directorio', true);
+                if (error) throw error;
                 peritosMapaDB = data || [];
                 renderizarMarcadores(peritosMapaDB);
                 if (loading) loading.style.display = 'none';
@@ -3906,6 +3907,16 @@
                 if (loading) loading.innerHTML = '<p class="text-red-400 text-xs font-bold uppercase">Error cargando mapa</p>';
             }
         }
+
+        const DIRECTORIO_PAISES = {AR:['Argentina',-38.4161,-63.6167],UY:['Uruguay',-32.5228,-55.7658],BR:['Brasil',-14.235,-51.9253],BO:['Bolivia',-16.29,-63.59],CL:['Chile',-35.675,-71.543],CO:['Colombia',4.57,-74.3],CR:['Costa Rica',9.75,-83.75],CU:['Cuba',21.52,-77.78],DO:['República Dominicana',18.73,-70.16],EC:['Ecuador',-1.83,-78.18],SV:['El Salvador',13.79,-88.9],GT:['Guatemala',15.78,-90.23],HT:['Haití',18.97,-72.29],HN:['Honduras',15.2,-86.24],MX:['México',23.63,-102.55],NI:['Nicaragua',12.87,-85.2],PA:['Panamá',8.54,-80.78],PY:['Paraguay',-23.44,-58.44],PE:['Perú',-9.19,-75.02],VE:['Venezuela',6.42,-66.59]};
+        function normalizarGeo(v) { return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(); }
+        function directorioPais(p) {
+            const raw = String(p.pais_residencia || p.pais_codigo || 'AR').trim().toUpperCase();
+            return DIRECTORIO_PAISES[raw] ? raw : Object.keys(DIRECTORIO_PAISES).find(k=>normalizarGeo(DIRECTORIO_PAISES[k][0])===normalizarGeo(raw)) || raw;
+        }
+        function directorioNombrePais(code) { return DIRECTORIO_PAISES[code]?.[0] || code; }
+        function directorioUbicacion(p) { const country = directorioNombrePais(directorioPais(p)); return [p.provincia_laboral,country].filter(Boolean).join(', '); }
+        function geoEscape(v) { return String(v || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
         function renderizarMarcadores(peritos) {
             if (!markersLayerGroup) return;
@@ -3931,13 +3942,30 @@
             };
 
             peritos.forEach(p => {
-                let center = coordsBase['default'];
-                if (p.provincia_laboral) {
-                    const provKey = Object.keys(coordsBase).find(k => p.provincia_laboral.toLowerCase().includes(k));
-                    if (provKey) center = coordsBase[provKey];
+                const country = directorioPais(p);
+                const locality = normalizarGeo(p.provincia_laboral);
+                let center = null;
+                let ubicacionAproximada = false;
+                if (country === 'AR') {
+                    const provKey = Object.keys(coordsBase).find(k => k !== 'default' && locality.includes(normalizarGeo(k)));
+                    center = provKey ? coordsBase[provKey] : null;
+                    ubicacionAproximada = true;
+                } else {
+                    const cities = {UY:{montevideo:[-34.9011,-56.1645]},BR:{'sao paulo':[-23.5505,-46.6333],'rio de janeiro':[-22.9068,-43.1729],brasilia:[-15.7939,-47.8828]}};
+                    const city = Object.entries(cities[country] || {}).find(([k]) => locality.includes(k));
+                    if (city) center = {lat:city[1][0],lng:city[1][1]};
                 }
-                const randomLat = center.lat + (Math.random() - 0.5) * 0.15;
-                const randomLng = center.lng + (Math.random() - 0.5) * 0.15;
+                if (!center && DIRECTORIO_PAISES[country]) {
+                    const [,lat,lng] = DIRECTORIO_PAISES[country];
+                    center = {lat,lng};
+                    ubicacionAproximada = true;
+                }
+                if (!center) return;
+                const randomLat = center.lat;
+                const randomLng = center.lng;
+                const ubicacionPublica = ubicacionAproximada
+                    ? (country === 'AR' && locality && center !== null && Object.keys(coordsBase).some(k => k !== 'default' && locality.includes(normalizarGeo(k))) ? directorioUbicacion(p) + ' · referencia provincial' : directorioNombrePais(country) + ' · referencia de país')
+                    : directorioUbicacion(p) + ' · referencia de ciudad';
 
                 const icon = L.divIcon({
                     className: '',
@@ -3979,7 +4007,7 @@
                             </div>
                         </div>
                         <p style="font-size: 11px; color: #334155; font-weight:700; margin-bottom:4px;">${p.profesion || 'Profesional Titulado'}</p>
-                        <p style="font-size: 10px; color: #64748b; margin-bottom:8px;">📍 ${p.provincia_laboral || 'Argentina'}</p>
+                        <p style="font-size: 10px; color: #64748b; margin-bottom:8px;">📍 ${geoEscape(ubicacionPublica)}</p>
                         <div style="margin-bottom:12px;">${espBadges}</div>
                         <div style="display:flex; gap:6px; margin-bottom:${socialButtons ? '8px' : '0'}">
                             ${p.telefono ? `<a href="https://wa.me/${p.telefono}" target="_blank" rel="noopener" style="flex:1; font-size:10px; background:#25d366; color:white; padding:6px 0; border-radius:6px; text-decoration:none; display:flex; align-items:center; justify-content:center; font-weight:bold;">WhatsApp</a>` : ''}
@@ -3998,7 +4026,7 @@
             const prov = (document.getElementById('map-filtro-prov')?.value || '').toLowerCase().trim();
             const esp = (document.getElementById('map-filtro-esp')?.value || '').toLowerCase().trim();
             const filtrados = peritosMapaDB.filter(p => {
-                const matchProv = !prov || (p.provincia_laboral || '').toLowerCase().includes(prov);
+                const matchProv = !prov || normalizarGeo(directorioUbicacion(p)).includes(normalizarGeo(prov)) || normalizarGeo(directorioPais(p)) === normalizarGeo(prov);
                 let espStr = '';
                 if (Array.isArray(p.especialidades)) espStr = p.especialidades.join(' ').toLowerCase();
                 else if (p.especialidades) espStr = String(p.especialidades).toLowerCase();
@@ -4006,6 +4034,8 @@
                 return matchProv && matchEsp;
             });
             renderizarMarcadores(filtrados);
+            const puntos = markersLayerGroup?.getLayers().map(m => m.getLatLng());
+            if (puntos?.length) mapInstance.fitBounds(L.latLngBounds(puntos), {padding:[30,30],maxZoom:6});
         };
 
         async function cargarContadorMatriculados() {
