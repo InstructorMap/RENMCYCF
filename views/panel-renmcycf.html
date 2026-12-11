@@ -561,7 +561,7 @@
                     <div class="flex justify-between items-center mb-5">
                         <div class="flex items-center gap-2">
                             <i data-lucide="filter" class="w-5 h-5 text-emerald-400"></i>
-                            <h3 class="font-bold text-base text-white">Embudo de Conversión</h3>
+                            <h3 class="font-bold text-base text-white">Indicadores comerciales</h3>
                         </div>
                         <button onclick="cargarEmbudo()" class="text-slate-400 hover:text-white"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button>
                     </div>
@@ -571,26 +571,28 @@
                                 <span class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2"><i data-lucide="eye" class="w-4 h-4 text-purple-400"></i> Visitas Totales</span>
                                 <span class="text-lg font-black text-purple-300 font-mono" id="funnel-visitas">—</span>
                             </div>
-                            <div class="w-full h-2 bg-black/40 rounded-full overflow-hidden"><div id="funnel-bar-visitas" class="h-full bg-purple-500/60 rounded-full transition-all duration-700" style="width: 0%"></div></div>
                         </div>
                         <div>
                             <div class="flex justify-between items-center mb-1.5">
                                 <span class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2"><i data-lucide="inbox" class="w-4 h-4 text-blue-400"></i> Solicitudes Recibidas</span>
                                 <span class="text-lg font-black text-blue-400 font-mono" id="funnel-solicitudes">—</span>
                             </div>
-                            <div class="w-full h-2 bg-black/40 rounded-full overflow-hidden"><div id="funnel-bar-solicitudes" class="h-full bg-blue-500/60 rounded-full transition-all duration-700" style="width: 0%"></div></div>
                         </div>
                         <div>
                             <div class="flex justify-between items-center mb-1.5">
                                 <span class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2"><i data-lucide="badge-check" class="w-4 h-4 text-emerald-400"></i> Matrículas Activas</span>
                                 <span class="text-lg font-black text-emerald-400 font-mono" id="funnel-matriculas">—</span>
                             </div>
-                            <div class="w-full h-2 bg-black/40 rounded-full overflow-hidden"><div id="funnel-bar-matriculas" class="h-full bg-emerald-500/60 rounded-full transition-all duration-700" style="width: 0%"></div></div>
                         </div>
                     </div>
+                    <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-white/10 pt-4">
+                        <div><p class="text-xs text-slate-300">Solicitudes nuevas · mes actual</p><strong id="funnel-month-requests" class="text-lg text-blue-400">—</strong></div>
+                        <div><p class="text-xs text-slate-300">Altas de padrón RENMCYCF · mes actual</p><strong id="funnel-month-issued" class="text-lg text-emerald-400">—</strong></div>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-3">Los totales históricos no forman una cohorte. Las altas del mes no equivalen a pagos ni necesariamente provienen de solicitudes de ese mes.</p>
                     <div class="mt-6 pt-5 border-t border-[#d4af37]/15 flex justify-between items-center">
-                        <span class="text-xs font-black text-slate-400 uppercase tracking-widest">Conversión Global</span>
-                        <span class="text-3xl font-black text-emerald-400 font-mono" id="funnel-conversion">—%</span>
+                        <span class="text-xs font-black text-slate-400 uppercase tracking-widest">Conversión visita → alta</span>
+                        <span class="text-sm font-semibold text-slate-300" id="funnel-conversion">Sin atribución</span>
                     </div>
                 </div>
 
@@ -3141,29 +3143,24 @@
         // ==========================================
 
         async function cargarEmbudo() {
+            const ids=['funnel-visitas','funnel-solicitudes','funnel-matriculas','funnel-month-requests','funnel-month-issued'];
+            ids.forEach(id=>{document.getElementById(id).textContent='—';});
+            const status=document.getElementById('funnel-conversion');
+            status.textContent='Sin atribución';
             try {
-                const [confRes, solRes, padRes] = await Promise.all([
-                    db.from('renmcycf_config').select('visitas_totales').eq('id', 1).maybeSingle(),
-                    db.from('renmcycf_solicitudes').select('*', { count: 'exact', head: true }).is('deleted_at', null),
-                    db.from('renmcycf_padron').select('*', { count: 'exact', head: true }).eq('estado_legal', 'ACTIVO').is('deleted_at', null)
+                const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit'}).formatToParts(new Date());
+                const year=parts.find(p=>p.type==='year').value,month=parts.find(p=>p.type==='month').value;
+                const since=year+'-'+month+'-01T00:00:00-03:00',until=new Date(Date.UTC(Number(year),Number(month),1)).toISOString().slice(0,10)+'T00:00:00-03:00';
+                const results=await Promise.all([
+                    db.from('renmcycf_config').select('visitas_totales').eq('id',1).maybeSingle(),
+                    db.from('renmcycf_solicitudes').select('id',{count:'exact',head:true}).is('deleted_at',null),
+                    db.from('renmcycf_padron').select('id',{count:'exact',head:true}).eq('estado_legal','ACTIVO').is('deleted_at',null),
+                    db.from('renmcycf_solicitudes').select('id',{count:'exact',head:true}).is('deleted_at',null).gte('created_at',since).lt('created_at',until),
+                    db.from('renmcycf_padron').select('id',{count:'exact',head:true}).is('deleted_at',null).is('relam_acreditacion_id',null).gte('fecha_alta',since).lt('fecha_alta',until)
                 ]);
-                const visitas = Number(confRes.data?.visitas_totales) || 0;
-                const solicitudes = solRes.count || 0;
-                const matriculas = padRes.count || 0;
-                document.getElementById('funnel-visitas').innerText = new Intl.NumberFormat('es-AR').format(visitas);
-                document.getElementById('funnel-solicitudes').innerText = new Intl.NumberFormat('es-AR').format(solicitudes);
-                document.getElementById('funnel-matriculas').innerText = new Intl.NumberFormat('es-AR').format(matriculas);
-                const max = Math.max(visitas, solicitudes, matriculas, 1);
-                document.getElementById('funnel-bar-visitas').style.width = (visitas / max * 100) + '%';
-                document.getElementById('funnel-bar-solicitudes').style.width = (solicitudes / max * 100) + '%';
-                document.getElementById('funnel-bar-matriculas').style.width = (matriculas / max * 100) + '%';
-                const conversion = visitas > 0 ? (matriculas / visitas * 100) : 0;
-                document.getElementById('funnel-conversion').innerText = conversion.toFixed(2) + '%';
-                const elConv = document.getElementById('funnel-conversion');
-                if (conversion >= 5) { elConv.className = 'text-3xl font-black text-emerald-400 font-mono'; }
-                else if (conversion >= 1) { elConv.className = 'text-3xl font-black text-amber-400 font-mono'; }
-                else { elConv.className = 'text-3xl font-black text-red-400 font-mono'; }
-            } catch (err) { console.error('Error embudo:', err); }
+                results.forEach((r,i)=>{const v=r.error?null:i===0?r.data?.visitas_totales:r.count;document.getElementById(ids[i]).textContent=v==null?'No disponible':new Intl.NumberFormat('es-AR').format(v);});
+                status.textContent=results.some(r=>r.error)?'Datos parciales':'Sin atribución';
+            }catch(err){status.textContent='No disponible';console.error('Error indicadores:',err);}
         }
         window.cargarEmbudo = cargarEmbudo;
 
