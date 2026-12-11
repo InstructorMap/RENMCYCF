@@ -1,0 +1,11 @@
+create or replace function public.rn_navigation_summary(p_days integer,p_device text) returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare result jsonb;
+begin
+if current_user <> 'service_role' then raise exception 'Server only' using errcode='42501'; end if;
+if p_days is null or p_days not in (7,30,90) or p_device is null or p_device not in ('all','mobile','desktop','tablet') then raise exception 'Invalid filter' using errcode='22023';end if;
+with events as materialized (select * from public.rn_navigation_events where occurred_at >= now()-make_interval(days=>p_days) and (p_device='all' or device=p_device))
+select jsonb_build_object('days',p_days,'device',p_device,'sessions',(select count(distinct session_id) from events),'events',(select count(*) from events),'clicks',(select count(*) from events where kind='click'),'cells',coalesce((select jsonb_agg(to_jsonb(c)) from (select section,cell_x as x,cell_y as y,count(*) as clicks from events where kind='click' and cell_x is not null group by 1,2,3)c),'[]'::jsonb),'sections',coalesce((select jsonb_agg(to_jsonb(s)) from (select section,count(distinct session_id) filter(where kind='view') as viewed_sessions,count(*) filter(where kind='click') as clicks,count(distinct session_id) filter(where kind='depth' and depth=75) as depth75_sessions from events group by 1 order by 2 desc)s),'[]'::jsonb),'campaigns',coalesce((select jsonb_agg(to_jsonb(c)) from (select campaign,count(distinct session_id) as sessions,count(*) filter(where kind='click') as clicks from events group by 1 order by 2 desc)c),'[]'::jsonb),'sources',coalesce((select jsonb_agg(to_jsonb(s)) from (select source,count(distinct session_id) as sessions from events group by 1 order by 2 desc)s),'[]'::jsonb),'targets',coalesce((select jsonb_agg(to_jsonb(t)) from (select target,count(*) as clicks from events where kind='click' group by 1 order by 2 desc)t),'[]'::jsonb)) into result;
+return result;
+end $$;
+revoke all on function public.rn_navigation_summary(integer,text) from public,anon,authenticated;
+grant execute on function public.rn_navigation_summary(integer,text) to service_role;

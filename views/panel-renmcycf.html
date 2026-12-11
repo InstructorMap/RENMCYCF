@@ -596,6 +596,17 @@
                     </div>
                 </div>
 
+                <section id="rn-analytics" class="glass-card p-5 space-y-4" hidden aria-labelledby="rn-analytics-title">
+                    <div class="flex flex-wrap gap-3 items-center justify-between"><div><p class="text-xs text-forenseGold font-bold uppercase tracking-widest">ASARI ARM · ARGOS</p><h3 id="rn-analytics-title" class="text-xl font-bold text-white">Inteligencia de navegación</h3><p class="text-sm text-slate-300">Sesiones consentidas y señales de interés. No equivalen a personas únicas ni a ventas.</p></div><button type="button" id="rn-analytics-refresh" class="px-4 py-2 rounded-lg border border-slate-500 text-white">Actualizar</button></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="text-sm text-slate-200">Período<select id="rn-analytics-days" class="block w-full bg-slate-900 text-white rounded p-2"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option></select></label><label class="text-sm text-slate-200">Dispositivo<select id="rn-analytics-device" class="block w-full bg-slate-900 text-white rounded p-2"><option value="all">Todos</option><option value="mobile">Móvil</option><option value="desktop">Computadora</option><option value="tablet">Tablet</option></select></label></div>
+                    <p id="rn-analytics-status" role="status" class="text-sm text-slate-300">Sin consultar.</p>
+                    <div id="rn-analytics-results" hidden class="space-y-4">
+                    <div id="rn-analytics-kpi" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                    <div class="border border-slate-600 rounded-xl p-4"><h4 class="font-bold text-white">Mapa de calor por sección</h4><p class="text-xs text-slate-300 mt-1">Clics en controles públicos; cuadrícula relativa 8 × 8. No representa una captura de pantalla. Para comparar, elegí un dispositivo.</p><label class="block text-sm text-slate-200 mt-3">Sección<select id="rn-analytics-zone" class="block w-full bg-slate-900 text-white rounded p-2"></select></label><div id="rn-analytics-heat" class="mt-3" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;width:min(100%,360px);aspect-ratio:1;margin-inline:auto"></div><p id="rn-analytics-legend" class="text-xs text-slate-300 mt-2"></p></div>
+                    <div id="rn-analytics-tables" class="grid grid-cols-1 xl:grid-cols-2 gap-3"></div>
+                    <div class="border border-slate-600 rounded-xl p-4"><h4 class="font-bold text-white">Señales para ARGOS</h4><p id="rn-analytics-advice" class="text-sm text-slate-300 mt-2"></p></div>
+                    </div>
+                </section>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="glass-card p-6"><h3 class="font-bold text-lg text-white mb-4">Evolución de Altas</h3><canvas id="chart-evolucion"></canvas></div>
                     <div class="glass-card p-6"><h3 class="font-bold text-lg text-white mb-4">Distribución por Categorías</h3><canvas id="chart-categorias"></canvas></div>
@@ -1634,6 +1645,7 @@
             const { data: rolData } = await db.from('renmcycf_roles').select('rol, activo, nombres, modulos_permitidos').eq('user_id', session.user.id).single();
             if (!rolData || !rolData.activo) { await cerrarSesion(false); document.getElementById('login-screen').style.display = 'flex'; return; }
             adminUser = rolData;
+            rnAnalytics.load();
             document.getElementById('header-user-role').textContent = `${rolData.nombres || 'User'} (${rolData.rol})`;
             document.getElementById('login-screen').style.display = 'none';
             cargarIdentidadDossier(); cargarWhatsappRegistro(); cargarNotificaciones();
@@ -1664,6 +1676,7 @@
         }
 
         async function cerrarSesion(redirect = true) {
+            rnAnalytics.reset();
             await db.auth.signOut(); adminUser = null;
             if (redirect) { document.getElementById('login-email').value = ''; document.getElementById('login-password').value = ''; document.getElementById('btn-login').innerHTML = 'INGRESAR'; document.getElementById('btn-login').disabled = false; document.getElementById('login-screen').style.display = 'flex'; }
         }
@@ -3163,6 +3176,24 @@
             }catch(err){status.textContent='No disponible';console.error('Error indicadores:',err);}
         }
         window.cargarEmbudo = cargarEmbudo;
+        // RENMCYCF navigation analytics: independent server-side permission required.
+        const rnAnalytics=(()=>{
+            const el=id=>document.getElementById('rn-analytics-'+id);
+            const root=document.getElementById('rn-analytics');
+            let seq=0,data=null;
+            const fmt=n=>new Intl.NumberFormat('es-AR').format(n);
+            const node=(tag,value,cls)=>{const x=document.createElement(tag);x.textContent=value;if(cls)x.className=cls;return x;};
+            const labels={inicio:'Inicio',perfiles:'Perfiles',auditoria:'Auditoría',categorias:'Categorías',aranceles:'Aranceles','convenios-b2b':'Convenios',institucional:'Institucional',biblioteca:'Biblioteca','portal-divulgacion':'Portal científico','red-empresas':'Red de empresas',direct:'Directo',search:'Búsqueda',social:'Redes',referral:'Referencias',campaign:'Campaña',none:'Sin campaña',other:'Otra'};
+            const label=s=>labels[s]||s;
+            function clear(){seq++;data=null;el('results').hidden=true;el('kpi').replaceChildren();el('tables').replaceChildren();el('heat').replaceChildren();el('zone').replaceChildren();el('legend').textContent='';el('advice').textContent='';}
+            function heat(){el('heat').replaceChildren();const rows=(data?.cells||[]).filter(x=>x.section===el('zone').value),map=new Map(rows.map(x=>[x.x+':'+x.y,Number(x.clicks)]));const max=Math.max(0,...map.values());for(let y=0;y<8;y++)for(let x=0;x<8;x++){const v=map.get(x+':'+y)||0;const cell=node('div',v?fmt(v):'','flex items-center justify-center text-xs font-bold rounded text-white');cell.style.background=v?['#25476d','#376c8f','#95602c','#a43a26'][Math.min(3,Math.floor(v/max*3))]:'#233247';cell.title='Fila '+(y+1)+', columna '+(x+1)+': '+v+' clics';el('heat').append(cell);}el('legend').textContent=max?'Intensidad relativa a esta sección. Máximo: '+fmt(max)+' clics.':'Sin clics con coordenadas en esta sección y período.';}
+            function table(title,headers,rows){const card=node('div','','border border-slate-600 rounded-xl p-3 overflow-x-auto');card.append(node('h4',title,'font-bold text-white mb-2'));if(!rows.length){card.append(node('p','Sin datos para estos filtros.','text-sm text-slate-300'));return card;}const t=node('table','','w-full text-sm text-slate-200'),h=node('tr','','border-b border-slate-600');headers.forEach(v=>h.append(node('th',v,'text-left p-2')));const head=document.createElement('thead');head.append(h);t.append(head);const body=document.createElement('tbody');for(const row of rows){const tr=node('tr','','border-b border-slate-700');row.forEach(v=>tr.append(node('td',String(v),'p-2')));body.append(tr);}t.append(body);card.append(t);return card;}
+            function render(d){data=d;for(const [k,v] of [['Sesiones observadas',d.sessions],['Eventos',d.events],['Clics',d.clicks]]){const c=node('div','','rounded-lg border border-slate-600 p-3');c.append(node('p',k,'text-xs text-slate-300'),node('strong',fmt(v),'text-2xl text-white'));el('kpi').append(c);}const zones=Object.keys(labels).filter(k=>!['direct','search','social','referral','campaign','none','other'].includes(k));for(const z of zones){const o=node('option',label(z));o.value=z;el('zone').append(o);}el('zone').value=d.cells?.[0]?.section||'perfiles';heat();el('tables').append(table('Secciones',['Sección','Sesiones vistas','Clics','Llegaron al 75%'],(d.sections||[]).map(x=>[label(x.section),fmt(x.viewed_sessions),fmt(x.clicks),fmt(x.depth75_sessions)])),table('Origen del tráfico',['Origen','Sesiones'],(d.sources||[]).map(x=>[label(x.source),fmt(x.sessions)])),table('Campañas',['Campaña','Sesiones','Clics'],(d.campaigns||[]).map(x=>[label(x.campaign),fmt(x.sessions),fmt(x.clicks)])),table('Controles públicos',['Control','Clics'],(d.targets||[]).map(x=>[label(x.target),fmt(x.clicks)])));el('advice').textContent=d.sessions<30?'Muestra insuficiente para recomendar cambios de diseño. Esperar más sesiones consentidas y comprobar la recepción de eventos.':'Revisar las secciones con exposición y pocos clics, comparando por dispositivo. Validar con solicitudes reales antes de modificar el recorrido.';el('results').hidden=false;}
+            async function load(){clear();const n=seq;root.hidden=!adminUser?.activo||!['superadmin','director'].includes(adminUser.rol);if(root.hidden)return;el('status').textContent='Consultando estadísticas…';try{const {data:{session}}=await db.auth.getSession();if(n!==seq)return;if(!session){el('status').textContent='Iniciá sesión.';return;}const r=await fetch('https://hiirhuohxpzsphlduypo.supabase.co/functions/v1/rn-navigation-summary',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({days:Number(el('days').value),device:el('device').value}),signal:AbortSignal.timeout(12000)});if(n!==seq)return;if(r.status===403){el('status').textContent='Acceso independiente pendiente de autorización. No se muestran estadísticas.';return;}if(!r.ok)throw Error('summary');const v=await r.json();if(n!==seq)return;if(v.state!=='ready'||!v.data)throw Error('invalid');render(v.data);el('status').textContent=v.data.sessions?'Datos consentidos del período seleccionado.':'Sin sesiones registradas en este período.';}catch{if(n===seq)el('status').textContent='No se pudo consultar. Intentá actualizar.';}}
+            el('refresh').addEventListener('click',load);el('days').addEventListener('change',load);el('device').addEventListener('change',load);el('zone').addEventListener('change',heat);
+            return {load,reset(){clear();root.hidden=true;el('status').textContent='Sin consultar.';}};
+        })();
+
 
         async function cargarIdentidadDossier() {
             try {
