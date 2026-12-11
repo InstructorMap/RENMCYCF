@@ -240,7 +240,7 @@ header.relative.pt-24{padding-top:44px}
             </div>
             <div class="hidden md:flex gap-6 items-center">
                 <a href="#elegir-camino" class="text-xs font-bold text-slate-300 hover:text-forenseGold uppercase tracking-widest transition">Acreditación</a>
-                <a href="#directorio-convenios-relam" class="text-xs font-bold text-slate-300 hover:text-forenseGold uppercase tracking-widest transition">Directorio</a>
+                <a data-cta="relam-directorio" href="#directorio-convenios-relam" class="text-xs font-bold text-slate-300 hover:text-forenseGold uppercase tracking-widest transition">Directorio</a>
             </div>
             <div class="hidden md:flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-3 py-1.5">
                 <span id="geo-bandera-activa" class="inline-flex items-center">
@@ -257,13 +257,13 @@ header.relative.pt-24{padding-top:44px}
     </div>
 <section id="relam-campaign" aria-label="Promoción RELAM inscripción general" hidden>
   <div class="campaign-wrap">
-    <button class="relam-campaign-art" type="button" onclick="abrirModalAcreditacion()" aria-label="Abrir formulario de inscripción RELAM, promoción USD 60 hasta 31 de diciembre de 2026">
+    <button data-cta="relam-promo" class="relam-campaign-art" type="button" onclick="abrirModalAcreditacion()" aria-label="Abrir formulario de inscripción RELAM, promoción USD 60 hasta 31 de diciembre de 2026">
       <img class="campaign-image" src="file_000000000da0820e9631e2469c5d2f3b.png" alt="RELAM · Inscripción general USD 60 hasta el 31/12/2026" loading="lazy">
       <span class="relam-campaign-clock-mask" aria-hidden="true"><span>⏳ FINALIZA EN</span><strong id="relam-campaign-clock-art">—</strong></span>
     </button>
     <div class="campaign-action"><strong class="relam-campaign-heading">RELAM · Inscripción general USD 60 · Hasta el 31/12/2026</strong>
       <span class="campaign-count">⏳ Finaliza en <span id="relam-campaign-countdown">—</span></span>
-      <button id="relam-campaign-whatsapp" type="button" class="campaign-link" onclick="abrirModalAcreditacion()">Inscribirme por USD 60 ↗</button>
+      <button data-cta="relam-promo" id="relam-campaign-whatsapp" type="button" class="campaign-link" onclick="abrirModalAcreditacion()">Inscribirme por USD 60 ↗</button>
     </div>
   </div>
 </section>
@@ -309,7 +309,7 @@ header.relative.pt-24{padding-top:44px}
                 <a href="#elegir-camino" class="btn-gold px-8 py-4 rounded-xl text-sm flex items-center justify-center gap-2">
                     <i data-lucide="badge-check" class="w-5 h-5"></i> Quiero acreditarme
                 </a>
-                <a href="#directorio-convenios-relam" class="btn-outline px-8 py-4 rounded-xl text-sm flex items-center justify-center gap-2 bg-forenseDeep/50 backdrop-blur-sm">
+                <a data-cta="relam-directorio" href="#directorio-convenios-relam" class="btn-outline px-8 py-4 rounded-xl text-sm flex items-center justify-center gap-2 bg-forenseDeep/50 backdrop-blur-sm">
                     <i data-lucide="building-2" class="w-5 h-5"></i> Ver directorio
                 </a>
             </div>
@@ -394,7 +394,7 @@ header.relative.pt-24{padding-top:44px}
                                 </span>
                             </label>
 
-                            <button id="btn-b2c-acreditar"
+                            <button data-cta="relam-acreditar" id="btn-b2c-acreditar"
                                     onclick="abrirModalAcreditacion()"
                                     class="w-full btn-gold px-6 py-4 rounded-xl text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
                                     disabled>
@@ -449,7 +449,7 @@ header.relative.pt-24{padding-top:44px}
                         Te escribimos en menos de 48 hs hábiles
                     </div>
 
-                    <button onclick="abrirModalConvenio()"
+                    <button data-cta="relam-convenio" onclick="abrirModalConvenio()"
                             class="w-full bg-forenseNavy text-white hover:bg-slate-800 font-black uppercase tracking-widest text-xs px-6 py-4 rounded-xl transition-colors flex items-center justify-center gap-2">
                         <i data-lucide="handshake" class="w-4 h-4"></i>
                         Solicitar convenio institucional
@@ -494,7 +494,7 @@ header.relative.pt-24{padding-top:44px}
     </section>
 
     <!-- AVISO LEGAL PRE-FOOTER -->
-    <section class="py-12 bg-slate-100 border-t border-slate-200">
+    <section id="relam-legal" class="py-12 bg-slate-100 border-t border-slate-200">
         <div class="max-w-7xl mx-auto px-6">
             <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-sm">
                 <h4 class="text-xs font-black text-forenseNavy uppercase tracking-widest mb-3 flex items-center gap-2">
@@ -1656,12 +1656,13 @@ VE:{pais:'Venezuela',bandera:'ve',moneda:'USD',pasarela:'PENDIENTE',fiscal:'RIF'
         }
     })();
     </script>
-<button id="relam-promo" type="button" onclick="abrirModalAcreditacion()" aria-label="Abrir inscripción RELAM USD 60" hidden>
+<button data-cta="relam-promo" id="relam-promo" type="button" onclick="abrirModalAcreditacion()" aria-label="Abrir inscripción RELAM USD 60" hidden>
   <span class="relam-promo-icon" aria-hidden="true"><img src="relam-logo-oficial.png" alt=""></span>
   <span class="relam-promo-main"><span class="relam-promo-top">RELAM · Inscripción general</span><span class="relam-promo-price">Promoción USD 60</span><span class="relam-promo-time" id="relam-promo-countdown">Hasta el 31/12/2026</span></span>
   <span class="relam-promo-arrow" aria-hidden="true">↗</span>
   <span class="relam-promo-close" aria-label="Ocultar promoción" onclick="event.preventDefault();event.stopPropagation();document.getElementById('relam-promo').dataset.dismissed='true';document.getElementById('relam-promo').hidden=true;">×</span>
 </button>
+<script src="rn-navigation-v1.js?v=scoped-2" defer></script>
 <script src="iris-core-v1.js" defer></script>
 <script src="iris-voice-v2.js" defer></script>
 <script src="rn-iris-premium-v2.js?v=relam-1" defer></script>
