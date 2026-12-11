@@ -2763,6 +2763,7 @@
                     const setDisplay = (id, mostrar) => { const el = document.getElementById(id); if (el) el.style.display = (mostrar === false) ? 'none' : ''; };
                     setDisplay('float-wpp', conf.mostrar_wpp); setDisplay('float-mail', conf.mostrar_email);
                     setDisplay('float-fb', conf.mostrar_facebook); setDisplay('float-ig', conf.mostrar_instagram);
+                    window.dispatchEvent(new CustomEvent('rn-public-config-ready'));
                 }
             } catch (err) { console.error(err); }
         }
@@ -4242,6 +4243,6 @@
 <script src="rn-home-v1.js" defer></script>
 <script src="rn-navigation-v1.js" defer></script>
 <script src="iris-core-v1.js" defer></script>
-<script src="rn-iris-adapter-v1.js" defer></script>
+<script src="rn-iris-premium-v2.js?v=2" defer></script>
 </body>
 </html>
