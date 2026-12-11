@@ -1240,6 +1240,7 @@
                                 <div class="permission-checkbox"><input type="checkbox" id="perm-aliados" value="mod-aliados" class="w-4 h-4"><label for="perm-aliados" class="text-sm mb-0">Institutos Aliados</label></div>
                                 <div class="permission-checkbox"><input type="checkbox" id="perm-cursos-b2b" value="mod-cursos-b2b" class="w-4 h-4"><label for="perm-cursos-b2b" class="text-sm mb-0">Auditoría Cursos</label></div>
                                 <div class="permission-checkbox"><input type="checkbox" id="perm-empresas" value="mod-empresas" class="w-4 h-4"><label for="perm-empresas" class="text-sm mb-0">Red de Empresas</label></div>
+                                <div class="permission-checkbox"><input type="checkbox" id="perm-relam" value="mod-relam" class="w-4 h-4"><label for="perm-relam" class="text-sm mb-0">Acreditaciones RELAM (requiere autorización del servidor)</label></div>
                                 <div class="permission-checkbox"><input type="checkbox" id="perm-sistema" value="mod-sistema" class="w-4 h-4"><label for="perm-sistema" class="text-sm mb-0">Sistema Completo</label></div>
                             </div>
                         </div>
@@ -1661,11 +1662,12 @@
                 Object.entries(navButtons).forEach(([modulo, navId]) => { const navElement = document.getElementById(navId); if (navElement) navElement.style.display = permisos.includes(modulo) ? 'flex' : 'none'; });
                 const sistemaButtons = ['nav-financiero','nav-comite','nav-masiva','nav-diseno','nav-configuracion','nav-contenido','nav-usuarios','nav-beneficios','nav-suscriptores','nav-papelera','nav-acreditaciones-relam'];
                 const tieneSistema = permisos.includes('mod-sistema');
-                sistemaButtons.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = tieneSistema ? 'flex' : 'none'; });
+                sistemaButtons.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = (id === 'nav-acreditaciones-relam' ? puedeGestionarRelam() : tieneSistema) ? 'flex' : 'none'; });
                 const tieneAdmin = permisos.some(p => ['mod-campus', 'mod-biblioteca', 'mod-tesis', 'mod-sistema'].includes(p));
                 document.getElementById('menu-admin-section').style.display = tieneAdmin ? 'block' : 'none';
             }
 
+            document.querySelectorAll('#menu-movil button[onclick*="acreditaciones-relam"]').forEach(el => { el.style.display = puedeGestionarRelam() ? 'flex' : 'none'; });
             const permisos = rolData.modulos_permitidos || [];
             if (rolData.rol !== 'superadmin') {
                 if (permisos.includes('mod-solicitudes')) showTab('solicitudes');
@@ -1682,7 +1684,12 @@
         }
 
         // ============ NAVEGACIÓN ============
+        function puedeGestionarRelam() {
+            const permisos = adminUser?.modulos_permitidos || [];
+            return !!adminUser?.activo && (adminUser.rol === 'superadmin' || permisos.includes('mod-sistema') || (adminUser.rol === 'director' && permisos.includes('mod-relam')));
+        }
         function showTab(id) {
+            if(id === 'acreditaciones-relam' && !puedeGestionarRelam()) { mostrarToast('No tenés acceso a acreditaciones RELAM', 'warning'); return; }
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.sidebar-link').forEach(el => el.classList.remove('active'));
             const view = document.getElementById('view-' + id);
@@ -2933,6 +2940,7 @@
         window.setFiltroAcreditaciones = setFiltroAcreditaciones;
 
         async function cargarAcreditacionesRelam() {
+            if (!puedeGestionarRelam()) { mostrarToast('No tenés acceso a acreditaciones RELAM', 'warning'); return; }
             const tbody = document.getElementById('acreditaciones-relam-body'); if (!tbody) return;
             tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400"><i data-lucide="loader-2" class="animate-spin w-5 h-5 mx-auto"></i></td></tr>';
             lucide.createIcons();
@@ -2990,6 +2998,7 @@
         }
 
         function abrirDetalleAcreditacion(id) {
+            if (!puedeGestionarRelam()) return;
             const a = acreditacionesCache.find(x => x.id === id); if (!a) return;
             acreditacionActualId = id;
             const iso2 = BANDERAS_ISO2[a.pais_codigo] || 'un';
@@ -3041,10 +3050,12 @@
         window.cerrarDetalleAcreditacion = cerrarDetalleAcreditacion;
 
         async function marcarPagoAcreditado() {
+            if (!puedeGestionarRelam()) { mostrarToast('No tenés acceso a acreditaciones RELAM', 'warning'); return; }
             if (!acreditacionActualId) return;
             if (!confirm('¿Marcar este pago como acreditado?')) return;
             try {
-                await db.from('renmcycf_acreditaciones_relam').update({ estado_pago: 'ACREDITADO', pago_acreditado_at: new Date().toISOString() }).eq('id', acreditacionActualId);
+                const { error: pagoError } = await db.from('renmcycf_acreditaciones_relam').update({ estado_pago: 'ACREDITADO', pago_acreditado_at: new Date().toISOString() }).eq('id', acreditacionActualId).is('deleted_at', null).select('id').single();
+                if (pagoError) throw pagoError;
                 await logAccion('MARCAR_PAGO_ACREDITADO', 'acreditaciones-relam', acreditacionActualId, {});
                 mostrarToast('Pago marcado como acreditado', 'success');
                 await cargarAcreditacionesRelam();
@@ -3054,11 +3065,13 @@
         window.marcarPagoAcreditado = marcarPagoAcreditado;
 
         async function enviarAcreditacionAAuditoria() {
+            if (!puedeGestionarRelam()) { mostrarToast('No tenés acceso a acreditaciones RELAM', 'warning'); return; }
             if (!acreditacionActualId) return;
             const a = acreditacionesCache.find(x => x.id === acreditacionActualId); if (!a) return;
             if (a.estado_pago !== 'ACREDITADO') { mostrarToast('Primero marcá el pago como acreditado', 'warning'); return; }
             try {
-                await db.from('renmcycf_acreditaciones_relam').update({ estado: 'EN AUDITORIA', notas_admin: document.getElementById('acr-det-notas').value.trim() || null }).eq('id', acreditacionActualId);
+                const { error: audError } = await db.from('renmcycf_acreditaciones_relam').update({ estado: 'EN AUDITORIA', notas_admin: document.getElementById('acr-det-notas').value.trim() || null }).eq('id', acreditacionActualId).eq('estado','PENDIENTE').eq('estado_pago','ACREDITADO').is('deleted_at',null).select('id').single();
+                if (audError) throw audError;
                 await logAccion('ACREDITACION_A_AUDITORIA', 'acreditaciones-relam', acreditacionActualId, {});
                 mostrarToast('Enviada a auditoría', 'success');
                 await cargarAcreditacionesRelam(); abrirDetalleAcreditacion(acreditacionActualId);
@@ -3078,6 +3091,7 @@
         }
 
         async function guardarAnoRelam() {
+            if (!puedeGestionarRelam()) { mostrarToast('No tenés acceso a acreditaciones RELAM', 'warning'); return; }
             const id = acreditacionActualId;
             const a = acreditacionesCache.find(x => x.id === id);
             if (!a || !['PENDIENTE','EN AUDITORIA'].includes(a.estado)) return;
@@ -3101,6 +3115,7 @@
         window.guardarAnoRelam = guardarAnoRelam;
 
         async function aprobarAcreditacionRelam() {
+            if (!puedeGestionarRelam()) { mostrarToast('No tenés acceso a acreditaciones RELAM', 'warning'); return; }
             const id = acreditacionActualId;
             const a = acreditacionesCache.find(x => x.id === id);
             if (!a || !['PENDIENTE','EN AUDITORIA'].includes(a.estado)) return;
@@ -3128,10 +3143,12 @@
         window.aprobarAcreditacionRelam = aprobarAcreditacionRelam;
 
         async function rechazarAcreditacionRelam() {
+            if (!puedeGestionarRelam()) { mostrarToast('No tenés acceso a acreditaciones RELAM', 'warning'); return; }
             if (!acreditacionActualId) return;
             if (!confirm('¿Rechazar esta acreditación? Esta acción no se puede deshacer.')) return;
             try {
-                await db.from('renmcycf_acreditaciones_relam').update({ estado: 'RECHAZADO', notas_admin: document.getElementById('acr-det-notas').value.trim() || null }).eq('id', acreditacionActualId);
+                const { error: rechError } = await db.from('renmcycf_acreditaciones_relam').update({ estado: 'RECHAZADO', notas_admin: document.getElementById('acr-det-notas').value.trim() || null }).eq('id', acreditacionActualId).in('estado',['PENDIENTE','EN AUDITORIA']).is('deleted_at',null).select('id').single();
+                if (rechError) throw rechError;
                 await logAccion('RECHAZAR_ACREDITACION_RELAM', 'acreditaciones-relam', acreditacionActualId, {});
                 mostrarToast('Acreditación rechazada', 'success');
                 cerrarDetalleAcreditacion();
@@ -3141,6 +3158,7 @@
         window.rechazarAcreditacionRelam = rechazarAcreditacionRelam;
 
         async function eliminarAcreditacion(id, nombre) {
+            if (!(adminUser?.rol === 'superadmin' || adminUser?.modulos_permitidos?.includes('mod-sistema'))) { mostrarToast('La eliminación corresponde a administración general', 'warning'); return; }
             if (!confirm(`¿Mover "${nombre}" a la papelera?`)) return;
             try {
                 await db.from('renmcycf_acreditaciones_relam').update({ deleted_at: new Date().toISOString() }).eq('id', id);
