@@ -5,3 +5,7 @@ Allow: /validador.renmcycf.html
 Disallow: /superadmin.html
 Disallow: /instituto.html
 Disallow: /legajo.renmcycf.html
+Disallow: /views/
+Disallow: /index-test.renmcycf.html
+
+Sitemap: https://renmcycf.com.ar/sitemap.xml
