@@ -85,9 +85,9 @@
                         <input type="text" id="filter-name" class="filter-input" placeholder="Ej: García o 1007/26" oninput="applyFilters()">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Provincia</label>
+                        <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">País / jurisdicción</label>
                         <select id="filter-province" class="filter-input" onchange="applyFilters()">
-                            <option value="">Todas las provincias</option>
+                            <option value="">Todos los países y jurisdicciones</option>
                         </select>
                     </div>
                     <div>
@@ -154,7 +154,7 @@
         async function loadProfessionals() {
             try {
                 const { data, error } = await db.from('renmcycf_padron')
-                    .select('id, nombres, apellidos, dni, matricula_oficial, numero_credencial, categoria, profesion, especialidades, provincia_laboral, foto_perfil_url, estado_legal, figurar_directorio')
+                    .select('id, nombres, apellidos, dni, matricula_oficial, numero_credencial, categoria, profesion, especialidades, provincia_laboral, pais_codigo, pais_residencia, foto_perfil_url, estado_legal, figurar_directorio')
                     .eq('estado_legal', 'ACTIVO')
                     .eq('figurar_directorio', true)
                     .order('apellidos', { ascending: true });
@@ -175,14 +175,22 @@
             }
         }
 
+        const countryNames = new Intl.DisplayNames(['es'], {type:'region'});
+        function countryCode(p) { return String(p.pais_residencia || p.pais_codigo || 'AR').trim().toUpperCase(); }
+        function countryName(p) { const c=countryCode(p); return /^[A-Z]{2}$/.test(c) ? countryNames.of(c) || c : c; }
+        function publicLocation(p) { return [p.provincia_laboral,countryName(p)].filter(Boolean).join(', '); }
+        function escapeText(v) { return String(v || '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
         function populateProvinceFilter() {
-            const provinces = [...new Set(ALL_PROFESSIONALS.map(p => p.provincia_laboral).filter(Boolean))].sort();
             const select = document.getElementById('filter-province');
-            provinces.forEach(p => {
+            const options = new Map();
+            ALL_PROFESSIONALS.forEach(p => {
+                options.set('country:'+countryCode(p),countryName(p));
+                if (p.provincia_laboral) options.set('place:'+publicLocation(p),publicLocation(p));
+            });
+            [...options.entries()].sort((a,b)=>a[1].localeCompare(b[1],'es')).forEach(([value,label])=>{
                 const opt = document.createElement('option');
-                opt.value = p;
-                opt.textContent = p;
-                select.appendChild(opt);
+                opt.value=value; opt.textContent=label; select.appendChild(opt);
             });
         }
 
@@ -196,7 +204,7 @@
                 const matricula = (p.matricula_oficial || p.numero_credencial || '').toLowerCase();
                 const matchName = !nameFilter || fullName.includes(nameFilter) || matricula.includes(nameFilter);
 
-                const matchProvince = !provinceFilter || p.provincia_laboral === provinceFilter;
+                const matchProvince = !provinceFilter || provinceFilter === 'country:'+countryCode(p) || provinceFilter === 'place:'+publicLocation(p);
 
                 let specialtiesStr = '';
                 if (p.especialidades) {
@@ -269,7 +277,7 @@
                             
                             <div class="flex items-center gap-2 text-[11px] text-slate-500 mb-3">
                                 <i data-lucide="map-pin" class="w-3.5 h-3.5 text-forenseGold shrink-0"></i>
-                                <span class="truncate">${p.provincia_laboral || 'Argentina'}</span>
+                                <span class="truncate">${escapeText(publicLocation(p))}</span>
                             </div>
                             
                             <div class="flex items-center gap-2 text-[11px] text-slate-500 mb-3">
