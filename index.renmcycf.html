@@ -3961,8 +3961,10 @@
                     ubicacionAproximada = true;
                 }
                 if (!center) return;
-                const randomLat = center.lat;
-                const randomLng = center.lng;
+                // Preserve the existing Argentine provincial marker separation without implying an exact address.
+                const localProvince = country === 'AR' && Object.keys(coordsBase).some(k => k !== 'default' && locality.includes(normalizarGeo(k)));
+                const randomLat = center.lat + (localProvince ? (Math.random() - 0.5) * 0.15 : 0);
+                const randomLng = center.lng + (localProvince ? (Math.random() - 0.5) * 0.15 : 0);
                 const ubicacionPublica = ubicacionAproximada
                     ? (country === 'AR' && locality && center !== null && Object.keys(coordsBase).some(k => k !== 'default' && locality.includes(normalizarGeo(k))) ? directorioUbicacion(p) + ' · referencia provincial' : directorioNombrePais(country) + ' · referencia de país')
                     : directorioUbicacion(p) + ' · referencia de ciudad';
