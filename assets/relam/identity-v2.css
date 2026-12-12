@@ -1,0 +1,12 @@
+/* Identidad visual RELAM · opción 2. Sin cambios en flujos ni permisos. */
+:root{--relam-navy:#0a1f44;--relam-gold:#d4af37;--relam-silver:#c9cdd6;--relam-ivory:#f8f6ef}
+.relam-brand-hero{width:min(300px,74vw);max-height:290px;object-fit:contain;display:block;margin:0 auto 22px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.28))}
+.relam-brand-name{color:var(--relam-ivory);font-size:clamp(.72rem,1.45vw,1rem);letter-spacing:.075em;font-weight:700;line-height:1.6;text-wrap:balance;max-width:740px;margin:0 auto 24px;text-transform:uppercase}
+.relam-brand-footer{width:min(280px,65vw);height:auto;object-fit:contain}
+.relam-brand-modal{width:36px;height:36px;object-fit:contain;flex:none}
+body.relam-brand-v2>header{background:radial-gradient(ellipse at 50% 0%,#15345a 0%,#0a1f44 44%,#071328 90%)}
+body.relam-brand-v2>nav{background-color:rgba(10,31,68,.96);border-color:rgba(212,175,55,.35)}
+body.relam-brand-v2 .btn-gold{background:linear-gradient(145deg,#f2d782,#d4af37 58%,#b18b2a);color:#071328;border:1px solid #e3c574}
+body.relam-brand-v2 .btn-outline{border-color:rgba(212,175,55,.55)}
+body.relam-brand-v2>footer{background:#0a1f44;border-top:1px solid rgba(212,175,55,.38)}
+@media(max-width:640px){.relam-brand-hero{width:min(210px,60vw);max-height:210px;margin-bottom:16px}.relam-brand-name{font-size:.68rem;letter-spacing:.035em;margin-bottom:16px}.relam-brand-footer{max-width:250px}}

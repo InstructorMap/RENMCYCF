@@ -240,9 +240,10 @@
 
                 if (padron.relam_acreditacion_id) {
                     document.title = 'Verificador Oficial · RELAM';
-                    document.getElementById('val-logo').src = 'relam-logo-oficial.png';
+                    document.getElementById('val-logo').src = 'assets/relam/relam-sello-v2.webp';
+                    const favicon = document.createElement('link'); favicon.rel = 'icon'; favicon.type = 'image/webp'; favicon.href = 'assets/relam/relam-icono-v2.webp'; document.head.appendChild(favicon);
                     document.getElementById('logo-container').classList.remove('hidden');
-                    document.getElementById('val-institucion').textContent = 'Registro Latinoamericano de Acreditación y Matrícula';
+                    document.getElementById('val-institucion').textContent = 'Registro Latinoamericano de Matriculados en Criminalística y Ciencias Forenses';
                     document.getElementById('val-relam-respaldo').classList.remove('hidden');
                 }
                 document.getElementById('success-screen').classList.remove('hidden');

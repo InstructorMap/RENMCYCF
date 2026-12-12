@@ -3,7 +3,7 @@
 // Versión: 2.1.0 (Actualizado - Exclusión de Panel)
 // =========================================================
 
-const CACHE_NAME = 'renmcycf-cache-v2.3-relam'; // <-- Aumentamos la versión para forzar la purga
+const CACHE_NAME = 'renmcycf-cache-v2.4-relam'; // <-- Aumentamos la versión para forzar la purga
 const urlsToCache = [
   '/',
   '/index.renmcycf.html',
@@ -12,6 +12,11 @@ const urlsToCache = [
   '/logo-192.png',
   '/logo-512.png',
   '/relam-logo-oficial.png',
+  '/assets/relam/relam-sello-v2.webp',
+  '/assets/relam/relam-icono-v2.webp',
+  '/assets/relam/relam-horizontal-v2.webp',
+  '/assets/relam/relam-escudo-v2.webp',
+  '/assets/relam/identity-v2.css',
   '/manifest.json',
   
   // CDN Externos (Librerías estructurales)

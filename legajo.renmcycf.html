@@ -991,8 +991,8 @@
         let rosetaUrl = '';
         let cropperInstance = null;
 
-        const RELAM_LOGO = 'relam-logo-oficial.png';
-        const RELAM_NOMBRE = 'Registro Latinoamericano de Acreditación y Matrícula';
+        const RELAM_LOGO = 'assets/relam/relam-sello-v2.webp';
+        const RELAM_NOMBRE = 'Registro Latinoamericano de Matriculados en Criminalística y Ciencias Forenses';
         const esRelam = (persona = alumnoActual) => Boolean(persona?.relam_acreditacion_id);
 
         function aplicarIdentidadLegajo() {
@@ -1001,6 +1001,9 @@
             const titulo = el('legajo-institucion');
             if (titulo) titulo.textContent = internacional ? 'RELAM' : 'RENMCYCF';
             document.title = internacional ? 'Legajo Digital · RELAM' : tituloLegajoNacional;
+            let favicon = document.querySelector('link[data-relam-icon]');
+            if (internacional && !favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; favicon.type = 'image/webp'; favicon.href = 'assets/relam/relam-icono-v2.webp'; favicon.dataset.relamIcon = '1'; document.head.appendChild(favicon); }
+            else if (!internacional && favicon) favicon.remove();
             if (logo) {
                 if (el('dynamic-logo')) { el('dynamic-logo').src = logo; safeClass('dynamic-logo','remove','hidden'); safeClass('default-logo','add','hidden'); }
                 if (el('nav-mini-logo')) { el('nav-mini-logo').src = logo; safeClass('nav-mini-logo','remove','hidden'); safeClass('header-default-logo','add','hidden'); }
@@ -1998,7 +2001,11 @@
                 pdf.setTextColor(255, 255, 255);
                 pdf.setFont("helvetica", "normal");
                 pdf.setFontSize(10);
-                pdf.text(esRelam() ? RELAM_NOMBRE + " · Registro privado" : "Registro Nacional de Matriculados en Criminalística y Ciencias Forenses", 105, 23, { align: "center" });
+                if (esRelam()) {
+                    pdf.text(["Registro Latinoamericano de Matriculados en", "Criminalística y Ciencias Forenses · Registro privado"], 105, 21, { align: "center" });
+                } else {
+                    pdf.text("Registro Nacional de Matriculados en Criminalística y Ciencias Forenses", 105, 23, { align: "center" });
+                }
                 
                 const logoBase64 = await urlToBase64(esRelam() ? RELAM_LOGO : configGlobal.logo_url, true, !esRelam());
                 if (logoBase64) {

@@ -10,7 +10,7 @@
     <meta property="og:title" content="RELAM | Acreditación latinoamericana">
     <meta property="og:description" content="Acreditación académica privada, credenciales verificables y convenios institucionales.">
     <meta property="og:url" content="https://renmcycf.com.ar/relam.renmcycf.html">
-    <meta property="og:image" content="https://renmcycf.com.ar/relam-logo-oficial.png">
+    <meta property="og:image" content="https://renmcycf.com.ar/assets/relam/relam-sello-v2.webp">
     <style>html.wl-iris-contact-active #relam-promo{bottom:calc(94px + env(safe-area-inset-bottom,0px))}@media(min-width:641px){html.wl-iris-contact-active #relam-promo{top:100px;bottom:auto}}</style>
 
     <!-- Tailwind CSS -->
@@ -167,7 +167,7 @@ nav .max-w-7xl > .flex:first-child > div:nth-child(2) span:last-child{font-size:
 #relam-campaign .campaign-wrap{border-radius:13px}
 #relam-campaign .campaign-image{display:none}
 #relam-campaign .campaign-action{display:grid;grid-template-columns:42px minmax(0,1fr);gap:7px 10px;justify-items:start;text-align:left;padding:13px}
-#relam-campaign .campaign-action:before{content:"";grid-row:span 2;align-self:center;width:42px;height:42px;background:url('relam-logo-oficial.png') center/contain no-repeat}
+#relam-campaign .campaign-action:before{content:"";grid-row:span 2;align-self:center;width:42px;height:42px;background:url('assets/relam/relam-sello-v2.webp') center/contain no-repeat}
 #relam-campaign .campaign-count{font-size:12px;line-height:1.5}
 #relam-campaign .campaign-link{width:auto;padding:7px 11px;font-size:11px;min-height:34px}
 #relam-promo{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:194px;min-height:54px;padding:8px 10px;gap:7px;border-radius:12px}
@@ -217,8 +217,10 @@ header.relative.pt-24{padding-top:44px}
 #relam-campaign .campaign-link{width:100%;min-width:0;white-space:normal;justify-content:center}
 }
 </style>
+<link rel="icon" type="image/webp" href="assets/relam/relam-icono-v2.webp">
+<link rel="stylesheet" href="assets/relam/identity-v2.css">
 </head>
-<body class="antialiased selection:bg-forenseGold selection:text-forenseNavy">
+<body class="relam-brand-v2 antialiased selection:bg-forenseGold selection:text-forenseNavy">
 
     <!-- TOP BAR -->
     <div class="bg-forenseNavy border-b border-forenseGold/20 text-white text-[10px] py-2.5 px-4 text-center font-black tracking-[0.2em] uppercase">
@@ -230,12 +232,12 @@ header.relative.pt-24{padding-top:44px}
         <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
             <div class="flex items-center gap-4">
                 <div class="w-14 h-14 rounded-full border border-forenseGold/60 bg-[#071a32] flex items-center justify-center shadow-lg overflow-hidden" aria-label="Emblema RELAM">
-                    <img id="relam-logo-principal" src="relam-logo-oficial.png" alt="Escudo oficial RELAM con globo latinoamericano y laureles dorados" class="w-full h-full object-contain" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">
+                    <img id="relam-logo-principal" src="assets/relam/relam-sello-v2.webp" alt="Registro Latinoamericano de Matriculados en Criminalística y Ciencias Forenses" class="w-full h-full object-contain" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">
                     <span hidden aria-hidden="true" class="font-title text-[#d4af37] text-xs font-black">RELAM</span>
                 </div>
                 <div class="leading-tight">
                     <span class="font-title font-black text-xl text-white tracking-tight">RELAM</span>
-                    <span class="block text-[8px] text-forenseGold font-bold uppercase tracking-[0.17em]">Registro Latinoamericano de Acreditación y Matrícula</span>
+                    <span class="block text-[8px] text-forenseGold font-bold uppercase tracking-[0.17em]">Registro Latinoamericano de Matriculados en Criminalística y Ciencias Forenses</span>
                 </div>
             </div>
             <div class="hidden md:flex gap-6 items-center">
@@ -274,6 +276,8 @@ header.relative.pt-24{padding-top:44px}
         <div class="hero-glow bg-blue-900/20 w-[500px] h-[500px] bottom-[-200px] left-[-100px]"></div>
 
         <div class="max-w-7xl mx-auto px-6 relative z-10 text-center">
+            <img class="relam-brand-hero" src="assets/relam/relam-escudo-v2.webp" alt="RELAM" width="708" height="676" decoding="async" onerror="this.hidden=true">
+            <p class="relam-brand-name">Registro Latinoamericano de Matriculados en Criminalística y Ciencias Forenses</p>
             <div class="inline-flex flex-wrap justify-center gap-3 mb-8" data-aos="fade-down">
 <div class="bg-white/5 border border-white/10 rounded-full px-3 py-1.5 flex items-center gap-2"><img src="https://flagcdn.com/24x18/ar.png" alt="Argentina" class="flag-img"><span class="text-[10px] font-bold text-white">Argentina</span></div>
 <div class="bg-white/5 border border-white/10 rounded-full px-3 py-1.5 flex items-center gap-2"><img src="https://flagcdn.com/24x18/bo.png" alt="Bolivia" class="flag-img"><span class="text-[10px] font-bold text-white">Bolivia</span></div>
@@ -511,7 +515,7 @@ header.relative.pt-24{padding-top:44px}
     <footer class="bg-forenseDeep border-t border-white/10 py-12">
         <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
             <div class="flex items-center gap-3">
-                <i data-lucide="globe-2" class="w-8 h-8 text-slate-500"></i>
+                <img class="relam-brand-footer" src="assets/relam/relam-horizontal-v2.webp" alt="Registro Latinoamericano de Matriculados en Criminalística y Ciencias Forenses" width="524" height="178">
                 <div class="leading-tight">
                     <p class="font-title font-black text-white tracking-widest">RELAM</p>
                     <p class="text-[8px] text-slate-500 uppercase tracking-widest">Tecnología ASARI Core</p>
@@ -556,7 +560,7 @@ header.relative.pt-24{padding-top:44px}
                 <div class="flex justify-between items-center">
                     <div>
                         <h3 class="text-lg font-black text-white uppercase tracking-wider flex items-center gap-2">
-                            <i data-lucide="badge-check" class="w-5 h-5 text-forenseGold"></i>
+                            <img class="relam-brand-modal" src="assets/relam/relam-sello-v2.webp" alt="" width="36" height="36">
                             Iniciar acreditación
                         </h3>
                         <p class="text-[10px] text-slate-400 uppercase tracking-widest mt-0.5">Paso <span id="acr-step-num">1</span> de 3</p>
@@ -1657,7 +1661,7 @@ VE:{pais:'Venezuela',bandera:'ve',moneda:'USD',pasarela:'PENDIENTE',fiscal:'RIF'
     })();
     </script>
 <button data-cta="relam-promo" id="relam-promo" type="button" onclick="abrirModalAcreditacion()" aria-label="Abrir inscripción RELAM USD 60" hidden>
-  <span class="relam-promo-icon" aria-hidden="true"><img src="relam-logo-oficial.png" alt=""></span>
+  <span class="relam-promo-icon" aria-hidden="true"><img src="assets/relam/relam-sello-v2.webp" alt=""></span>
   <span class="relam-promo-main"><span class="relam-promo-top">RELAM · Inscripción general</span><span class="relam-promo-price">Promoción USD 60</span><span class="relam-promo-time" id="relam-promo-countdown">Hasta el 31/12/2026</span></span>
   <span class="relam-promo-arrow" aria-hidden="true">↗</span>
   <span class="relam-promo-close" aria-label="Ocultar promoción" onclick="event.preventDefault();event.stopPropagation();document.getElementById('relam-promo').dataset.dismissed='true';document.getElementById('relam-promo').hidden=true;">×</span>
