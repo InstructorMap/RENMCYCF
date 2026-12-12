@@ -3,7 +3,7 @@
 // Versión: 2.1.0 (Actualizado - Exclusión de Panel)
 // =========================================================
 
-const CACHE_NAME = 'renmcycf-cache-v2.2-relam'; // <-- Aumentamos la versión para forzar la purga
+const CACHE_NAME = 'renmcycf-cache-v2.3-relam'; // <-- Aumentamos la versión para forzar la purga
 const urlsToCache = [
   '/',
   '/index.renmcycf.html',
@@ -77,7 +77,7 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, /\/(legajo|validador)\.renmcycf\.html$/.test(new URL(event.request.url).pathname) ? {cache:'no-store'} : {})
       .then(response => {
         // Si la red responde bien, guardamos una copia fresca en caché
         if (response && response.status === 200 && response.type === 'basic') {

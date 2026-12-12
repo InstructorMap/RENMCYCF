@@ -1015,16 +1015,19 @@
             const nacional = configGlobal.logo_url || 'logo-512.png';
             const pais = PAISES_NOMBRE[alumnoActual.pais_codigo] || 'País no informado';
             return `
+                <div aria-hidden="true" style="position:absolute;left:13px;top:19px;width:365px;height:596px;z-index:1;border-radius:19px 0 0 19px;background:linear-gradient(180deg,#fdfcf9 0%,#f7f6f2 48%,#fdfcf9 100%);"></div>
                 <div data-relam-emblema style="position:absolute;left:642px;top:272px;width:330px;height:330px;z-index:8;background:#fff;border:6px solid #c2a04d;border-radius:50%;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center;">
                     <img src="${RELAM_LOGO}" alt="RELAM" style="width:94%;height:94%;object-fit:contain;" crossorigin="anonymous">
                 </div>
-                <div style="position:absolute;left:21px;top:26px;width:338px;height:85px;z-index:3;background:white;display:flex;align-items:flex-start;justify-content:center;padding:12px 6px;box-sizing:border-box;font:900 22px Inter,sans-serif;color:#0a1128;text-align:center;">
-                    ${pais}
+                <div style="position:absolute;left:32px;top:31px;width:326px;height:57px;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:800 22px Inter,sans-serif;color:#0a1128;text-align:center;letter-spacing:.6px;">
+                    <span>${pais}</span>
+                    <span aria-hidden="true" style="display:block;width:66px;height:2px;background:#b79a55;"></span>
                 </div>
-                <div style="position:absolute;left:16px;top:536px;width:350px;height:79px;z-index:7;background:white;display:flex;flex-direction:column;justify-content:center;text-align:center;font:800 17px Inter,sans-serif;line-height:1.1;color:#0a1128;">
-                    <strong style="font-size:22px;">RELAM</strong>
+                <div style="position:absolute;left:25px;top:535px;width:341px;height:79px;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:700 15px Inter,sans-serif;line-height:1.12;color:#0a1128;">
+                    <span aria-hidden="true" style="display:block;width:64px;height:1.5px;background:#b79a55;margin-bottom:3px;"></span>
+                    <strong style="font-size:21px;letter-spacing:1px;line-height:1.03;">RELAM</strong>
                     <span style="font-size:15px;line-height:1.12;">Registro Latinoamericano de Matriculados<br>en Criminalística y Ciencias Forenses</span>
-                    <span style="font-size:13px;">Registro privado</span>
+                    <span style="font-size:11px;color:#454b54;margin-top:2px;">Registro privado</span>
                 </div>
                 <div style="position:absolute;left:510px;top:524px;width:94px;height:88px;z-index:9;display:flex;align-items:center;justify-content:center;">
                     <img src="${nacional}" alt="RENMCYCF" style="width:84px;height:84px;object-fit:contain;background:#fff;border:2px solid #c2a04d;border-radius:50%;" crossorigin="anonymous">
