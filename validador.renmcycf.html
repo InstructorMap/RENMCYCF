@@ -55,7 +55,8 @@
             <p class="text-[9px] font-bold text-forenseGold uppercase tracking-widest mt-1 relative z-10">Auditoría Aprobada</p>
         </div>        
         <div class="bg-slate-100 py-3 px-4 text-center border-b border-slate-200">
-            <p class="text-[9px] font-black text-slate-600 uppercase tracking-[0.15em] leading-relaxed">Registro Nacional de Matriculados en Criminalística y Ciencias Forenses</p>
+            <p id="val-institucion" class="text-[9px] font-black text-slate-600 uppercase tracking-[0.15em] leading-relaxed">Registro Nacional de Matriculados en Criminalística y Ciencias Forenses</p>
+            <p id="val-relam-respaldo" class="hidden text-[9px] text-slate-600 mt-1">Registro privado · RENMCYCF</p>
         </div>
 
         <div class="p-6 md:p-8 relative">
@@ -237,6 +238,13 @@
                     sumarVisitaProfesional(padron.id);
                 }
 
+                if (padron.relam_acreditacion_id) {
+                    document.title = 'Verificador Oficial · RELAM';
+                    document.getElementById('val-logo').src = 'relam-logo-oficial.png';
+                    document.getElementById('logo-container').classList.remove('hidden');
+                    document.getElementById('val-institucion').textContent = 'Registro Latinoamericano de Acreditación y Matrícula';
+                    document.getElementById('val-relam-respaldo').classList.remove('hidden');
+                }
                 document.getElementById('success-screen').classList.remove('hidden');
                 document.getElementById('val-nombre').innerText = `${padron.nombres} ${padron.apellidos}`;
                 document.getElementById('val-dni').innerText = `DNI: ${new Intl.NumberFormat('es-AR').format(padron.dni)}`;
@@ -289,8 +297,8 @@
             lucide.createIcons();
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
-            cargarIdentidadVisual();
+        window.addEventListener('DOMContentLoaded', async () => {
+            await cargarIdentidadVisual();
             validarProfesional();
         });
     </script>

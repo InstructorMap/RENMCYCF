@@ -448,7 +448,7 @@
                 <img id="nav-mini-logo" src="" class="hidden" alt="Logo">
             </div>
             <div>
-                <h1 class="text-[11px] font-black tracking-widest text-[#d4af37] uppercase leading-tight">RENMCYCF</h1>
+                <h1 id="legajo-institucion" class="text-[11px] font-black tracking-widest text-[#d4af37] uppercase leading-tight">RENMCYCF</h1>
                 <p class="text-[8px] font-bold text-slate-300 uppercase opacity-80">Legajo Digital Oficial</p>
             </div>
         </div>
@@ -991,6 +991,48 @@
         let rosetaUrl = '';
         let cropperInstance = null;
 
+        const RELAM_LOGO = 'relam-logo-oficial.png';
+        const RELAM_NOMBRE = 'Registro Latinoamericano de Acreditación y Matrícula';
+        const esRelam = (persona = alumnoActual) => Boolean(persona?.relam_acreditacion_id);
+
+        function aplicarIdentidadLegajo() {
+            const internacional = esRelam();
+            const logo = internacional ? RELAM_LOGO : configGlobal.logo_url;
+            const titulo = el('legajo-institucion');
+            if (titulo) titulo.textContent = internacional ? 'RELAM' : 'RENMCYCF';
+            document.title = internacional ? 'Legajo Digital · RELAM' : tituloLegajoNacional;
+            if (logo) {
+                if (el('dynamic-logo')) { el('dynamic-logo').src = logo; safeClass('dynamic-logo','remove','hidden'); safeClass('default-logo','add','hidden'); }
+                if (el('nav-mini-logo')) { el('nav-mini-logo').src = logo; safeClass('nav-mini-logo','remove','hidden'); safeClass('header-default-logo','add','hidden'); }
+                if (el('watermark-logo-img')) el('watermark-logo-img').src = logo;
+            }
+        }
+
+        // La plantilla nacional contiene el escudo impreso. Las capas RELAM son
+        // exclusivamente visuales y se comparten entre pantalla y exportación.
+        function identidadFrenteRelam() {
+            if (!esRelam()) return '';
+            const nacional = configGlobal.logo_url || 'logo-512.png';
+            const pais = PAISES_NOMBRE[alumnoActual.pais_codigo] || 'País no informado';
+            return `
+                <div data-relam-emblema style="position:absolute;left:642px;top:272px;width:330px;height:330px;z-index:8;background:#fff;border:6px solid #c2a04d;border-radius:50%;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center;">
+                    <img src="${RELAM_LOGO}" alt="RELAM" style="width:94%;height:94%;object-fit:contain;" crossorigin="anonymous">
+                </div>
+                <div style="position:absolute;left:21px;top:26px;width:338px;height:85px;z-index:3;background:white;display:flex;align-items:flex-start;justify-content:center;padding:12px 6px;box-sizing:border-box;font:900 22px Inter,sans-serif;color:#0a1128;text-align:center;">
+                    ${pais}
+                </div>
+                <div style="position:absolute;left:16px;top:536px;width:350px;height:79px;z-index:7;background:white;display:flex;flex-direction:column;justify-content:center;text-align:center;font:800 17px Inter,sans-serif;line-height:1.1;color:#0a1128;">
+                    <strong style="font-size:22px;">RELAM</strong>
+                    <span>Registro Latinoamericano de<br>Acreditación y Matrícula</span>
+                    <span style="font-size:13px;">Registro privado</span>
+                </div>
+                <div style="position:absolute;left:510px;top:532px;width:94px;height:88px;z-index:9;display:flex;align-items:center;justify-content:center;">
+                    <img src="${nacional}" alt="RENMCYCF" style="width:84px;height:84px;object-fit:contain;background:#fff;border:2px solid #c2a04d;border-radius:50%;" crossorigin="anonymous">
+                </div>`;
+        }
+        const tituloLegajoNacional = document.title;
+
+
         // ==========================================
         // SERVICE WORKER
         // ==========================================
@@ -1083,6 +1125,7 @@
                 if (padron.estado_legal !== 'ACTIVO') throw new Error('Credencial suspendida/revocada. Contacte administración.');
 
                 alumnoActual = padron;
+                aplicarIdentidadLegajo();
                 localStorage.setItem('renmcycf_dni_session', dni);
                 localStorage.setItem('renmcycf_document_country', padron.pais_codigo || 'AR');
 
@@ -1104,6 +1147,7 @@
 
         function cerrarSesion() {
             alumnoActual = null;
+            aplicarIdentidadLegajo();
             localStorage.removeItem('renmcycf_dni_session');
             localStorage.removeItem('renmcycf_document_country');
             if (el('input-document-country')) el('input-document-country').value = '';
@@ -1572,6 +1616,7 @@
                         <div style="${getSafeStyle('pais_siglas')} z-index: 10; display: flex; align-items: center;">
                             ${PAISES_ISO3[alumnoActual.pais_codigo] || 'ARG'}
                         </div>
+                        ${identidadFrenteRelam()}
                     </div>`;
             } else if (vista === 'back') {
                 if (!bgCredencialDorso) {
@@ -1594,7 +1639,7 @@
                         <div style="${getSafeStyle('dorso_cat')} z-index: 10;">${textoCat}</div>
                         <div style="${getSafeStyle('dorso_pais')} z-index: 10; display: flex; align-items: center; gap: 8px;">
                             <img src="https://flagcdn.com/24x18/${BANDERAS_ISO2[alumnoActual.pais_codigo] || 'ar'}.png" style="width: 20px; height: 15px; border-radius: 2px; object-fit: cover;" crossorigin="anonymous">
-                            <span>Emitido en ${PAISES_NOMBRE[alumnoActual.pais_codigo] || 'Argentina'} · Válido en 6 países RELAM</span>
+                            <span>Emitido en ${PAISES_NOMBRE[alumnoActual.pais_codigo] || 'Argentina'}${esRelam() ? ' · RELAM · Registro privado' : ' · Válido en 6 países RELAM'}</span>
                         </div>
                         <div id="qr-container" style="${getSafeStyle('qr')} z-index: 10; background: white;"></div>
                     </div>`;
@@ -1861,6 +1906,7 @@
                         <div style="${getSafeStyle('pais_siglas')} z-index:10; display: flex; align-items: center;">
                             ${PAISES_ISO3[alumnoActual.pais_codigo] || 'ARG'}
                         </div>
+                        ${identidadFrenteRelam()}
                     </div>`;
                 
                 let textoCat = '';
@@ -1875,7 +1921,7 @@
                         <div style="${getSafeStyle('dorso_cat')} z-index:10;">${textoCat}</div>
                         <div style="${getSafeStyle('dorso_pais')} z-index:10; display: flex; align-items: center; gap: 8px;">
                             <img src="https://flagcdn.com/24x18/${BANDERAS_ISO2[alumnoActual.pais_codigo] || 'ar'}.png" style="width: 20px; height: 15px; border-radius: 2px; object-fit: cover;" crossorigin="anonymous">
-                            <span>Emitido en ${PAISES_NOMBRE[alumnoActual.pais_codigo] || 'Argentina'} · Válido en 6 países RELAM</span>
+                            <span>Emitido en ${PAISES_NOMBRE[alumnoActual.pais_codigo] || 'Argentina'}${esRelam() ? ' · RELAM · Registro privado' : ' · Válido en 6 países RELAM'}</span>
                         </div>
                         <div id="export-qr" style="${getSafeStyle('qr')} z-index:10;background:white;"></div>
                     </div>` : '';
@@ -1898,6 +1944,9 @@
                 }
                 
                 autoAjustarTextos(exportBox);
+                if (esRelam()) {
+                    await Promise.all(Array.from(exportBox.querySelectorAll('[data-relam-emblema] img')).map(img => img.decode()));
+                }
                 await new Promise(r => setTimeout(r, 800));
                 
                 const canvasFront = await html2canvas(exportBox.querySelector('#export-front'), {
@@ -1923,10 +1972,15 @@
                 
                 const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
                 
-                const heroBase64 = await urlToBase64(configGlobal.hero_image_url, false, false);
+                const heroBase64 = await urlToBase64(esRelam() ? RELAM_LOGO : configGlobal.hero_image_url, esRelam(), false);
                 if (heroBase64) {
                     pdf.setGState(new pdf.GState({opacity: 0.15}));
-                    pdf.addImage(heroBase64, 'JPEG', 0, 45, 210, 252);
+                    if (esRelam()) {
+                        const dim = pdf.getImageProperties(heroBase64);
+                        const ratio = Math.min(185 / dim.width, 185 / dim.height);
+                        const w = dim.width * ratio, h = dim.height * ratio;
+                        pdf.addImage(heroBase64, 'PNG', (210-w)/2, 160-h/2, w, h);
+                    } else pdf.addImage(heroBase64, 'JPEG', 0, 45, 210, 252);
                     pdf.setGState(new pdf.GState({opacity: 1}));
                 }
                 
@@ -1941,15 +1995,20 @@
                 pdf.setTextColor(255, 255, 255);
                 pdf.setFont("helvetica", "normal");
                 pdf.setFontSize(10);
-                pdf.text("Registro Nacional de Matriculados en Criminalística y Ciencias Forenses", 105, 23, { align: "center" });
+                pdf.text(esRelam() ? RELAM_NOMBRE + " · Registro privado" : "Registro Nacional de Matriculados en Criminalística y Ciencias Forenses", 105, 23, { align: "center" });
                 
-                const logoBase64 = await urlToBase64(configGlobal.logo_url, true, true);
+                const logoBase64 = await urlToBase64(esRelam() ? RELAM_LOGO : configGlobal.logo_url, true, !esRelam());
                 if (logoBase64) {
                     pdf.setFillColor(255, 255, 255);
                     pdf.setDrawColor(212, 175, 55);
                     pdf.setLineWidth(1.5);
                     pdf.circle(105, 52, 16, 'FD');
-                    pdf.addImage(logoBase64, 'PNG', 105 - 14, 52 - 14, 28, 28);
+                    if (esRelam()) {
+                        const dim = pdf.getImageProperties(logoBase64);
+                        const ratio = Math.min(28 / dim.width, 28 / dim.height);
+                        const w = dim.width * ratio, h = dim.height * ratio;
+                        pdf.addImage(logoBase64, 'PNG', 105-w/2, 52-h/2, w, h);
+                    } else pdf.addImage(logoBase64, 'PNG', 105 - 14, 52 - 14, 28, 28);
                 }
                 
                 const cardW = 85.6;
@@ -1981,7 +2040,7 @@
                 pdf.setFontSize(7);
                 pdf.text(`Generado el ${new Date().toLocaleDateString('es-AR')} a las ${new Date().toLocaleTimeString('es-AR')}`, 105, currentY, { align: "center" });
                 
-                pdf.save(`Credencial_RENMCYCF_${alumnoActual.matricula_oficial || alumnoActual.dni}.pdf`);
+                pdf.save(`Credencial_${esRelam() ? 'RELAM' : 'RENMCYCF'}_${alumnoActual.matricula_oficial || alumnoActual.dni}.pdf`);
                 
             } catch (error) {
                 console.error(error);
