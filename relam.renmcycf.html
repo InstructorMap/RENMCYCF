@@ -219,6 +219,22 @@ header.relative.pt-24{padding-top:44px}
 </style>
 <link rel="icon" type="image/webp" href="assets/relam/relam-icono-v2.webp">
 <link rel="stylesheet" href="assets/relam/identity-v2.css">
+<style id="relam-campaign-identity-v3">
+#relam-campaign .relam-campaign-v3{display:grid;grid-template-columns:minmax(84px,155px) minmax(0,1fr) minmax(100px,145px);align-items:center;gap:clamp(10px,2vw,24px);padding:clamp(14px,2.5vw,30px);text-align:left;background:radial-gradient(ellipse at 5% 10%,#23486f 0%,transparent 53%),linear-gradient(135deg,#0a1f44,#071328);border-bottom:1px solid rgba(212,175,55,.45);color:#f8f6ef}
+#relam-campaign .campaign-new-seal{display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 4px 9px rgba(0,0,0,.35))}
+#relam-campaign .campaign-new-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+#relam-campaign .campaign-new-brand{font-family:"Playfair Display",Georgia,serif;font-weight:900;font-size:clamp(26px,4vw,50px);line-height:1;color:#fff}
+#relam-campaign .campaign-new-name{font-size:clamp(10px,1.25vw,14px);line-height:1.4;font-weight:700;letter-spacing:.035em;color:#e9d28f}
+#relam-campaign .campaign-new-offer{font-size:clamp(9px,1vw,12px);line-height:1.4;letter-spacing:.06em;font-weight:800;color:#f8f6ef;margin-top:5px}
+#relam-campaign .campaign-new-price{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 6px;border-left:1px solid #a68b49;text-align:center;line-height:1.1;color:#e9c979}
+#relam-campaign .campaign-new-price small{font-size:14px;font-weight:800;letter-spacing:.1em}
+#relam-campaign .campaign-new-price strong{font-size:clamp(36px,6vw,65px);font-weight:900;line-height:1}
+#relam-campaign .campaign-new-price span{font-size:11px;font-weight:700;color:#f8f6ef;line-height:1.4}
+#relam-promo .relam-promo-icon{animation:none;border:0;background:transparent;border-radius:10px;flex:0 0 35px;height:35px;overflow:hidden}
+#relam-promo .relam-promo-icon img{transform:none!important;object-fit:contain;object-position:center;width:100%;height:100%;display:block}
+@media(max-width:640px){#relam-campaign .relam-campaign-v3{grid-template-columns:62px minmax(0,1fr) 65px;gap:9px;padding:12px 10px}#relam-campaign .campaign-new-name{font-size:9px;letter-spacing:0}#relam-campaign .campaign-new-offer{font-size:8px;letter-spacing:0}#relam-campaign .campaign-new-brand{font-size:26px}#relam-campaign .campaign-new-price{padding:5px 0 5px 5px}#relam-campaign .campaign-new-price small{font-size:10px}#relam-campaign .campaign-new-price strong{font-size:34px}#relam-campaign .campaign-new-price span{font-size:9px}#relam-promo .relam-promo-icon{flex-basis:28px;height:28px}}
+@media(max-width:350px){#relam-campaign .relam-campaign-v3{grid-template-columns:50px minmax(0,1fr) 58px;gap:6px;padding:10px 7px}}
+</style>
 </head>
 <body class="relam-brand-v2 antialiased selection:bg-forenseGold selection:text-forenseNavy">
 
@@ -260,8 +276,15 @@ header.relative.pt-24{padding-top:44px}
 <section id="relam-campaign" aria-label="Promoción RELAM inscripción general" hidden>
   <div class="campaign-wrap">
     <button data-cta="relam-promo" class="relam-campaign-art" type="button" onclick="abrirModalAcreditacion()" aria-label="Abrir formulario de inscripción RELAM, promoción USD 60 hasta 31 de diciembre de 2026">
-      <img class="campaign-image" src="file_000000000da0820e9631e2469c5d2f3b.png" alt="RELAM · Inscripción general USD 60 hasta el 31/12/2026" loading="lazy">
-      <span class="relam-campaign-clock-mask" aria-hidden="true"><span>⏳ FINALIZA EN</span><strong id="relam-campaign-clock-art">—</strong></span>
+      <span class="relam-campaign-v3">
+        <img class="campaign-new-seal" src="assets/relam/relam-sello-v2.webp" alt="" width="160" height="160">
+        <span class="campaign-new-copy">
+          <span class="campaign-new-brand">RELAM</span>
+          <span class="campaign-new-name">Registro Latinoamericano de Matriculados en Criminalística y Ciencias Forenses</span>
+          <span class="campaign-new-offer">PROMOCIÓN ESPECIAL · INSCRIPCIÓN GENERAL</span>
+        </span>
+        <span class="campaign-new-price"><small>USD</small><strong>60</strong><span>Hasta el 31/12/2026</span></span>
+      </span>
     </button>
     <div class="campaign-action"><strong class="relam-campaign-heading">RELAM · Inscripción general USD 60 · Hasta el 31/12/2026</strong>
       <span class="campaign-count">⏳ Finaliza en <span id="relam-campaign-countdown">—</span></span>
@@ -1661,7 +1684,7 @@ VE:{pais:'Venezuela',bandera:'ve',moneda:'USD',pasarela:'PENDIENTE',fiscal:'RIF'
     })();
     </script>
 <button data-cta="relam-promo" id="relam-promo" type="button" onclick="abrirModalAcreditacion()" aria-label="Abrir inscripción RELAM USD 60" hidden>
-  <span class="relam-promo-icon" aria-hidden="true"><img src="assets/relam/relam-sello-v2.webp" alt=""></span>
+  <span class="relam-promo-icon" aria-hidden="true"><img src="assets/relam/relam-icono-v2.webp" alt=""></span>
   <span class="relam-promo-main"><span class="relam-promo-top">RELAM · Inscripción general</span><span class="relam-promo-price">Promoción USD 60</span><span class="relam-promo-time" id="relam-promo-countdown">Hasta el 31/12/2026</span></span>
   <span class="relam-promo-arrow" aria-hidden="true">↗</span>
   <span class="relam-promo-close" aria-label="Ocultar promoción" onclick="event.preventDefault();event.stopPropagation();document.getElementById('relam-promo').dataset.dismissed='true';document.getElementById('relam-promo').hidden=true;">×</span>
